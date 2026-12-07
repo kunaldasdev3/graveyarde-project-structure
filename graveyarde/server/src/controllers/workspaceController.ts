@@ -2,50 +2,90 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { readDb, writeDb, DbWorkspaceMessage, DbMilestone } from '../config/localDb.js';
 
-function isAuthorizedMember(projectId: string, uid: string): { allowed: boolean; isOwner: boolean } {
+function getMemberAccess(projectId: string, uid: string): {
+  allowed: boolean;
+  isAdmin: boolean;
+  isMuted: boolean;
+  adminOnlyChat: boolean;
+} {
   const db = readDb();
   const project = db.projects.find((p) => p.id === projectId);
-  if (!project) return { allowed: false, isOwner: false };
-  if (project.ownerId === uid) return { allowed: true, isOwner: true };
+  if (!project) {
+    return { allowed: false, isAdmin: false, isMuted: false, adminOnlyChat: false };
+  }
 
-  const accepted = db.proposals.some(
+  if (project.ownerId === uid) {
+    return { allowed: true, isAdmin: true, isMuted: false, adminOnlyChat: Boolean(project.adminOnlyChat) };
+  }
+
+  const isAcceptedMember = db.proposals.some(
     (pr) => pr.projectId === projectId && pr.applicantId === uid && pr.status === 'accepted'
   );
-  return { allowed: accepted, isOwner: false };
+
+  if (!isAcceptedMember) {
+    return { allowed: false, isAdmin: false, isMuted: false, adminOnlyChat: false };
+  }
+
+  const mutedList = project.mutedMemberIds || [];
+  return {
+    allowed: true,
+    isAdmin: false,
+    isMuted: mutedList.includes(uid),
+    adminOnlyChat: Boolean(project.adminOnlyChat),
+  };
 }
 
 export function getWorkspace(req: Request, res: Response): void {
   if (!req.user) {
-    res.status(401).json({ message: 'Unauthorized' });
+    res.status(401).json({ message: 'Sign in required.' });
     return;
   }
 
   const { projectId } = req.params;
-  const access = isAuthorizedMember(projectId, req.user.uid);
+  const access = getMemberAccess(projectId, req.user.uid);
   if (!access.allowed) {
-    res.status(403).json({ message: 'Access denied. Only approved team members can enter this workspace.' });
+    res.status(403).json({ message: 'Private Team Room: Only approved project team members can enter.' });
     return;
   }
 
   const db = readDb();
   const project = db.projects.find((p) => p.id === projectId);
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+
   const acceptedProposals = db.proposals.filter(
     (pr) => pr.projectId === projectId && pr.status === 'accepted'
   );
+  const mutedList = project.mutedMemberIds || [];
+
+  const team = [
+    {
+      uid: project.ownerId,
+      username: project.ownerUsername,
+      name: project.ownerName,
+      role: 'Group Admin • Creator',
+      isAdmin: true,
+      isMuted: false,
+    },
+    ...acceptedProposals.map((pr) => ({
+      uid: pr.applicantId,
+      username: pr.applicantUsername,
+      name: pr.applicantName,
+      role: pr.title,
+      isAdmin: false,
+      isMuted: mutedList.includes(pr.applicantId),
+    })),
+  ];
+
   const messages = db.workspaceMessages.filter((m) => m.projectId === projectId);
   const milestones = db.milestones.filter((ms) => ms.projectId === projectId);
 
   res.json({
     project,
-    team: [
-      { uid: project?.ownerId, username: project?.ownerUsername, name: project?.ownerName, role: 'Creator / Lead' },
-      ...acceptedProposals.map((pr) => ({
-        uid: pr.applicantId,
-        username: pr.applicantUsername,
-        name: pr.applicantName,
-        role: pr.title,
-      })),
-    ],
+    access,
+    team,
     messages,
     milestones,
   });
@@ -58,8 +98,20 @@ export function postWorkspaceMessage(req: Request, res: Response): void {
   }
 
   const { projectId } = req.params;
-  if (!isAuthorizedMember(projectId, req.user.uid).allowed) {
-    res.status(403).json({ message: 'Access denied.' });
+  const access = getMemberAccess(projectId, req.user.uid);
+
+  if (!access.allowed) {
+    res.status(403).json({ message: 'Private Team Room: Outsiders cannot send messages.' });
+    return;
+  }
+
+  if (!access.isAdmin && access.adminOnlyChat) {
+    res.status(403).json({ message: 'Group Admin has enabled Admin-Only messaging.' });
+    return;
+  }
+
+  if (!access.isAdmin && access.isMuted) {
+    res.status(403).json({ message: 'Group Admin has muted your chat permissions in this group.' });
     return;
   }
 
@@ -85,6 +137,56 @@ export function postWorkspaceMessage(req: Request, res: Response): void {
   res.status(201).json({ message: msg });
 }
 
+export function updateGroupChatSettings(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const { projectId } = req.params;
+  const db = readDb();
+  const project = db.projects.find((p) => p.id === projectId);
+
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+
+  if (project.ownerId !== req.user.uid) {
+    res.status(403).json({ message: 'Only the Group Admin can change chat permissions.' });
+    return;
+  }
+
+  const { adminOnlyChat, toggleMuteUserId, removeMemberUserId } = req.body;
+
+  if (typeof adminOnlyChat === 'boolean') {
+    project.adminOnlyChat = adminOnlyChat;
+  }
+
+  if (toggleMuteUserId) {
+    const current = project.mutedMemberIds || [];
+    if (current.includes(toggleMuteUserId)) {
+      project.mutedMemberIds = current.filter((id) => id !== toggleMuteUserId);
+    } else {
+      project.mutedMemberIds = [...current, toggleMuteUserId];
+    }
+  }
+
+  if (removeMemberUserId) {
+    const prop = db.proposals.find(
+      (pr) => pr.projectId === projectId && pr.applicantId === removeMemberUserId && pr.status === 'accepted'
+    );
+    if (prop) {
+      prop.status = 'rejected';
+      prop.ownerFeedback = 'Removed from group by Admin.';
+    }
+    project.mutedMemberIds = (project.mutedMemberIds || []).filter((id) => id !== removeMemberUserId);
+  }
+
+  writeDb(db);
+  res.json({ success: true });
+}
+
 export function addMilestone(req: Request, res: Response): void {
   if (!req.user) {
     res.status(401).json({ message: 'Unauthorized' });
@@ -92,7 +194,7 @@ export function addMilestone(req: Request, res: Response): void {
   }
 
   const { projectId } = req.params;
-  if (!isAuthorizedMember(projectId, req.user.uid).allowed) {
+  if (!getMemberAccess(projectId, req.user.uid).allowed) {
     res.status(403).json({ message: 'Access denied.' });
     return;
   }
@@ -125,7 +227,7 @@ export function toggleMilestone(req: Request, res: Response): void {
   }
 
   const { projectId, milestoneId } = req.params;
-  if (!isAuthorizedMember(projectId, req.user.uid).allowed) {
+  if (!getMemberAccess(projectId, req.user.uid).allowed) {
     res.status(403).json({ message: 'Access denied.' });
     return;
   }
@@ -143,6 +245,34 @@ export function toggleMilestone(req: Request, res: Response): void {
   res.json({ milestone: ms });
 }
 
+export function updateMyProfile(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const { fullName, bio, statusText, location, avatarUrl, coverUrl, skills } = req.body;
+  const db = readDb();
+  const user = db.users.find((u) => u.uid === req.user!.uid);
+
+  if (!user) {
+    res.status(404).json({ message: 'User not found.' });
+    return;
+  }
+
+  if (fullName !== undefined) user.fullName = String(fullName).trim();
+  if (bio !== undefined) user.bio = String(bio).trim();
+  if (statusText !== undefined) user.statusText = String(statusText).trim();
+  if (location !== undefined) user.location = String(location).trim();
+  if (avatarUrl !== undefined) user.avatarUrl = String(avatarUrl).trim();
+  if (coverUrl !== undefined) user.coverUrl = String(coverUrl).trim();
+  if (Array.isArray(skills)) user.skills = skills;
+
+  writeDb(db);
+  const { passwordHash: _, ...safeUser } = user;
+  res.json({ user: safeUser });
+}
+
 export function getPublicUserProfile(req: Request, res: Response): void {
   const username = String(req.params.username).toLowerCase();
   const db = readDb();
@@ -154,6 +284,9 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   }
 
   const submittedProjects = db.projects.filter((p) => p.ownerId === user.uid);
+  const savedProjects = db.projects.filter((p) => (p.bookmarks || []).includes(user.uid));
+  const likedProjects = db.projects.filter((p) => (p.likes || []).includes(user.uid));
+  const userComments = db.comments.filter((c) => c.authorId === user.uid);
   const collaborations = db.proposals
     .filter((pr) => pr.applicantId === user.uid && pr.status === 'accepted')
     .map((pr) => db.projects.find((p) => p.id === pr.projectId))
@@ -162,13 +295,21 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   res.json({
     profile: {
       uid: user.uid,
+      email: user.email,
       username: user.username,
       fullName: user.fullName,
       bio: user.bio,
+      statusText: user.statusText || 'Available to collaborate',
+      location: user.location || '',
+      avatarUrl: user.avatarUrl || '',
+      coverUrl: user.coverUrl || '',
       skills: user.skills,
       createdAt: user.createdAt,
     },
     submittedProjects,
+    savedProjects,
+    likedProjects,
+    userComments,
     collaborations,
   });
 }

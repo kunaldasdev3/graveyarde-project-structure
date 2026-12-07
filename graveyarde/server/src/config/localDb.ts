@@ -8,6 +8,10 @@ export interface DbUser {
   fullName: string;
   passwordHash: string;
   bio: string;
+  statusText?: string;
+  location?: string;
+  avatarUrl?: string;
+  coverUrl?: string;
   skills: string[];
   role: 'user' | 'admin';
   createdAt: string;
@@ -24,7 +28,17 @@ export interface DbProject {
   detailedDescription: string;
   category: string;
   tags: string[];
-  status: 'abandoned' | 'unfinished' | 'failed' | 'on_hold' | 'never_started' | 'experimental' | 'discontinued' | 'resurrected';
+  entryType?: 'project' | 'reel';
+  videoUrl?: string;
+  status:
+    | 'abandoned'
+    | 'unfinished'
+    | 'failed'
+    | 'on_hold'
+    | 'never_started'
+    | 'experimental'
+    | 'discontinued'
+    | 'resurrected';
   abandonmentReasons: string[];
   abandonmentStory: string;
   problemSolved: string;
@@ -38,6 +52,8 @@ export interface DbProject {
   likes: string[];
   bookmarks: string[];
   commentsCount: number;
+  adminOnlyChat?: boolean;
+  mutedMemberIds?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -73,7 +89,6 @@ export interface DbComment {
   createdAt: string;
 }
 
-// Add these two interfaces to server/src/config/localDb.ts:
 export interface DbWorkspaceMessage {
   id: string;
   projectId: string;
@@ -92,6 +107,18 @@ export interface DbMilestone {
   updatedBy: string;
   createdAt: string;
 }
+
+export interface DbNotification {
+  id: string;
+  recipientId: string;
+  type: 'proposal_received' | 'proposal_accepted' | 'proposal_rejected' | 'comment' | 'like' | 'resurrected';
+  title: string;
+  message: string;
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
 interface DatabaseSchema {
   users: DbUser[];
   projects: DbProject[];
@@ -99,6 +126,7 @@ interface DatabaseSchema {
   comments: DbComment[];
   workspaceMessages: DbWorkspaceMessage[];
   milestones: DbMilestone[];
+  notifications: DbNotification[];
 }
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -111,6 +139,7 @@ const initialData: DatabaseSchema = {
   comments: [],
   workspaceMessages: [],
   milestones: [],
+  notifications: [],
 };
 
 function ensureDb(): void {
@@ -132,6 +161,7 @@ export function readDb(): DatabaseSchema {
     comments: raw.comments || [],
     workspaceMessages: raw.workspaceMessages || [],
     milestones: raw.milestones || [],
+    notifications: raw.notifications || [],
   };
 }
 

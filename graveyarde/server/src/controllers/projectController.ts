@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { readDb, writeDb, DbProject, DbProposal, DbComment } from '../config/localDb.js';
+import { createNotification } from '../utils/notify.js';
 
 function slugify(title: string): string {
   return (
@@ -26,14 +27,16 @@ function seedIfEmpty(): void {
       ownerUsername: 'arjun_dev',
       ownerName: 'Arjun Mehta',
       title: 'Chronos: Echoes of Mumbai (Sci-Fi Action RPG Concept)',
-      shortDescription: 'An open-world sci-fi game concept set in 2099 Mumbai where players rewind 30-second combat loops. Looking for Unity devs & 3D artists.',
+      shortDescription:
+        'An open-world sci-fi game concept set in 2099 Mumbai where players rewind 30-second combat loops. Looking for Unity devs & 3D artists.',
       detailedDescription:
         'I wrote the full game design document, combat mechanics, and narrative script for a time-loop action RPG set in futuristic Mumbai. I have zero 3D modeling or Unity C# experience, so I am posting the concept here to build a passionate indie team from scratch.',
       category: 'Game Development',
       tags: ['Unity', 'Sci-Fi', 'Game Design', 'Indie Game', '3D'],
       status: 'never_started',
       abandonmentReasons: ['Lack of expertise', 'No team'],
-      abandonmentStory: 'Completed the 40-page Game Design Document and storyboards, but lacked technical game dev teammates to build the playable prototype.',
+      abandonmentStory:
+        'Completed the 40-page Game Design Document and storyboards, but lacked technical game dev teammates to build the playable prototype.',
       problemSolved: 'Brings authentic Indian cyberpunk world-building into tactical time-loop RPG combat.',
       originalObjective: 'Build a playable 15-minute vertical slice demo for Steam Next Fest.',
       technologies: ['Unity', 'C#', 'Blender'],
@@ -53,14 +56,16 @@ function seedIfEmpty(): void {
       ownerUsername: 'neha_builds',
       ownerName: 'Neha Sharma',
       title: 'KiranaPulse — Voice-First Inventory SaaS (Paused MVP)',
-      shortDescription: 'Built 70% of a Hindi/Marathi voice-enabled billing & stock tracker for local grocery stores before running out of runway.',
+      shortDescription:
+        'Built 70% of a Hindi/Marathi voice-enabled billing & stock tracker for local grocery stores before running out of runway.',
       detailedDescription:
         'KiranaPulse lets neighborhood shopkeepers speak items into their phone to update stock and print GST bills. The React Native frontend and Node API work, but speech-to-text accuracy in noisy shops needed fine-tuning and we ran out of funds.',
       category: 'SaaS & FinTech',
       tags: ['React Native', 'Node.js', 'Voice AI', 'RetailTech'],
       status: 'abandoned',
       abandonmentReasons: ['Lack of funding', 'Business challenges'],
-      abandonmentStory: 'Piloted with 12 shops in Thane & Mumbai. Users loved the idea, but we could not afford cloud voice API costs while bootstrapping.',
+      abandonmentStory:
+        'Piloted with 12 shops in Thane & Mumbai. Users loved the idea, but we could not afford cloud voice API costs while bootstrapping.',
       problemSolved: 'Eliminates manual barcode scanning for small Indian retail stores.',
       originalObjective: 'Onboard 500 local stores with offline-first voice billing.',
       technologies: ['React Native', 'TypeScript', 'Node.js', 'Whisper API'],
@@ -81,14 +86,16 @@ function seedIfEmpty(): void {
       ownerUsername: 'rohan_hw',
       ownerName: 'Rohan Kulkarni',
       title: 'SolarMesh — Peer-to-Peer Rooftop Solar Sharing Controller',
-      shortDescription: 'Hardware + firmware prototype allowing housing societies to share surplus solar power across meters. Resurrected by a 3-person team!',
+      shortDescription:
+        'Hardware + firmware prototype allowing housing societies to share surplus solar power across meters. Resurrected by a 3-person team!',
       detailedDescription:
         'Originally shelved due to regulatory metering hurdles, SolarMesh was revived by two electrical engineers who adapted the firmware for internal EV charging load-balancing in apartment complexes.',
       category: 'CleanTech & IoT',
       tags: ['IoT', 'ESP32', 'Solar', 'EV Charging'],
       status: 'resurrected',
       abandonmentReasons: ['Technical difficulties', 'Lack of time'],
-      abandonmentStory: 'Shelved in 2025 after grid-tie regulations stalled; revived in 2026 for society EV charger load sharing.',
+      abandonmentStory:
+        'Shelved in 2025 after grid-tie regulations stalled; revived in 2026 for society EV charger load sharing.',
       problemSolved: 'Prevents transformer overload when multiple EVs charge simultaneously using rooftop solar.',
       originalObjective: 'Smart peer-to-peer energy routing for residential buildings.',
       technologies: ['C++', 'ESP32', 'MQTT', 'React'],
@@ -216,6 +223,8 @@ export function createProject(req: Request, res: Response): void {
     commentsCount: 0,
     createdAt: now,
     updatedAt: now,
+    entryType: req.body.entryType || 'project',
+    videoUrl: req.body.videoUrl || undefined,
   };
 
   db.projects.unshift(newProject);
@@ -240,12 +249,45 @@ export function toggleLikeProject(req: Request, res: Response): void {
   const idx = project.likes.indexOf(req.user.uid);
   if (idx === -1) {
     project.likes.push(req.user.uid);
+    if (project.ownerId !== req.user.uid) {
+      createNotification({
+        recipientId: project.ownerId,
+        type: 'like',
+        title: 'New Like on Your Project',
+        message: `@${req.user.username} liked "${project.title}"`,
+        link: `/projects/${project.slug}`,
+      });
+    }
   } else {
     project.likes.splice(idx, 1);
   }
 
   writeDb(db);
   res.json({ likes: project.likes });
+}
+
+export function toggleBookmarkProject(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Sign in to bookmark projects.' });
+    return;
+  }
+
+  const db = readDb();
+  const project = db.projects.find((p) => p.id === req.params.id);
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+
+  const idx = project.bookmarks.indexOf(req.user.uid);
+  if (idx === -1) {
+    project.bookmarks.push(req.user.uid);
+  } else {
+    project.bookmarks.splice(idx, 1);
+  }
+
+  writeDb(db);
+  res.json({ bookmarks: project.bookmarks });
 }
 
 export function addComment(req: Request, res: Response): void {
@@ -280,6 +322,16 @@ export function addComment(req: Request, res: Response): void {
   db.comments.push(comment);
   project.commentsCount = db.comments.filter((c) => c.projectId === project.id).length;
   writeDb(db);
+
+  if (project.ownerId !== req.user.uid) {
+    createNotification({
+      recipientId: project.ownerId,
+      type: 'comment',
+      title: 'New Discussion Comment',
+      message: `@${req.user.username} commented on "${project.title}"`,
+      link: `/projects/${project.slug}`,
+    });
+  }
 
   res.status(201).json({ comment });
 }
@@ -326,6 +378,14 @@ export function submitProposal(req: Request, res: Response): void {
 
   db.proposals.unshift(proposal);
   writeDb(db);
+
+  createNotification({
+    recipientId: project.ownerId,
+    type: 'proposal_received',
+    title: 'New Resurrection / Team Proposal!',
+    message: `@${req.user.username} proposed to join/revive "${project.title}"`,
+    link: `/dashboard`,
+  });
 
   res.status(201).json({ proposal });
 }
@@ -380,6 +440,20 @@ export function updateProposalStatus(req: Request, res: Response): void {
   proposal.updatedAt = new Date().toISOString();
 
   writeDb(db);
+
+  if (status === 'accepted' || status === 'rejected') {
+    createNotification({
+      recipientId: proposal.applicantId,
+      type: status === 'accepted' ? 'proposal_accepted' : 'proposal_rejected',
+      title: status === 'accepted' ? 'Team Proposal Accepted!' : 'Proposal Update',
+      message:
+        status === 'accepted'
+          ? `You were accepted onto the team for "${proposal.projectTitle}"!`
+          : `Your proposal for "${proposal.projectTitle}" was declined.`,
+      link: status === 'accepted' ? `/workspace/${proposal.projectId}` : `/dashboard`,
+    });
+  }
+
   res.json({ proposal });
 }
 
@@ -406,4 +480,31 @@ export function markProjectResurrected(req: Request, res: Response): void {
   writeDb(db);
 
   res.json({ project });
+}
+
+export function deleteProject(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const db = readDb();
+  const index = db.projects.findIndex((p) => p.id === req.params.id);
+  if (index === -1) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+
+  const project = db.projects[index];
+  if (project.ownerId !== req.user.uid && req.user.role !== 'admin') {
+    res.status(403).json({ message: 'You can only delete your own projects or reels.' });
+    return;
+  }
+
+  db.projects.splice(index, 1);
+  db.comments = db.comments.filter((c) => c.projectId !== project.id);
+  db.proposals = db.proposals.filter((pr) => pr.projectId !== project.id);
+  writeDb(db);
+
+  res.json({ success: true, deletedId: project.id });
 }
