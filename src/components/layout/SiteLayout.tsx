@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { NotificationBell } from '../navigation/NotificationBell';
 
 export const SiteLayout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -26,6 +27,7 @@ export const SiteLayout: React.FC = () => {
                 <Link to="/dashboard" className="text-slate-300 hover:text-white">
                   Dashboard (@{user.username})
                 </Link>
+                <NotificationBell />
                 <button
                   onClick={logout}
                   className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500"

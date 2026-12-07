@@ -26,6 +26,7 @@ interface ProjectDetail {
   openToCollaboration: boolean;
   neededRoles: string[];
   likes: string[];
+  bookmarks: string[];
   commentsCount: number;
   createdAt: string;
 }
@@ -98,6 +99,17 @@ export const ProjectDetailPage: React.FC = () => {
       alert(err.message);
     }
   };
+  const handleBookmark = async () => {
+    if (!project || !user) return;
+    try {
+      const res = await apiRequest<{ bookmarks: string[] }>(`/projects/${project.id}/bookmark`, {
+        method: 'POST',
+      });
+      setProject({ ...project, bookmarks: res.bookmarks });
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,6 +176,7 @@ export const ProjectDetailPage: React.FC = () => {
   }
 
   const isLiked = user ? project.likes.includes(user.uid) : false;
+  const isBookmarked = user ? project.bookmarks.includes(user.uid) : false;
   const isOwner = user?.uid === project.ownerId;
 
   return (
@@ -185,16 +198,28 @@ export const ProjectDetailPage: React.FC = () => {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={handleLike}
-                disabled={!user}
-                className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                  isLiked
-                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
-                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
-                }`}
-              >
-                ♥ {project.likes.length} {isLiked ? 'Liked' : 'Like'}
-              </button>
+              onClick={handleLike}
+              disabled={!user}
+              className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                isLiked
+                  ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              ♥ {project.likes.length} {isLiked ? 'Liked' : 'Like'}
+            </button>
+
+            <button
+              onClick={handleBookmark}
+              disabled={!user}
+              className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                isBookmarked
+                  ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
+                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              🔖 {(project.bookmarks || []).length} {isBookmarked ? 'Saved' : 'Save'}
+            </button>
 
               {!isOwner && (project.openToResurrection || project.openToCollaboration) && (
                 <button
