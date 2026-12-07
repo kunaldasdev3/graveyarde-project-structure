@@ -22,6 +22,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/projects/:slug" element={<ProjectDetailPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/workspace/:projectId" element={<TeamWorkspacePage />} />
+            <Route path="/profile" element={<UserProfilePage />} />
             <Route path="/u/:username" element={<UserProfilePage />} />
           </Route>
         </Routes>

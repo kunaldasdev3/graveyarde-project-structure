@@ -7,6 +7,8 @@ export interface User {
   username: string;
   fullName: string;
   bio: string;
+  statusText?: string;
+  avatarUrl?: string;
   skills: string[];
   role: 'user' | 'admin';
 }
@@ -15,6 +17,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (token: string, user: User) => void;
+  updateUser: (user: User) => void;
   logout: () => void;
 }
 
@@ -22,6 +25,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   login: () => {},
+  updateUser: () => {},
   logout: () => {},
 });
 
@@ -47,13 +51,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(userData);
   };
 
+  const updateUser = (userData: User) => {
+    setUser(userData);
+  };
+
   const logout = () => {
     localStorage.removeItem('graveyarde_token');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

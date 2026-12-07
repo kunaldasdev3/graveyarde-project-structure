@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { apiRequest } from '../../api/http';
 
 interface NotificationItem {
@@ -42,25 +43,27 @@ export const NotificationBell: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="relative rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-600"
+        aria-label="Notifications"
+        title="Notifications"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900/90 text-slate-200 transition hover:border-emerald-500/60 hover:text-emerald-400"
       >
-        🔔 Alerts
+        <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-extrabold text-slate-950">
             {unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-2xl">
+        <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-2xl sm:w-80">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Notifications</span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="text-xs text-emerald-400 hover:underline"
+                className="text-xs font-semibold text-emerald-400 hover:underline"
               >
                 Mark all read
               </button>
