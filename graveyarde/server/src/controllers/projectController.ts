@@ -33,6 +33,8 @@ function seedIfEmpty(): void {
         'I wrote the full game design document, combat mechanics, and narrative script for a time-loop action RPG set in futuristic Mumbai. I have zero 3D modeling or Unity C# experience, so I am posting the concept here to build a passionate indie team from scratch.',
       category: 'Game Development',
       tags: ['Unity', 'Sci-Fi', 'Game Design', 'Indie Game', '3D'],
+      entryType: 'project',
+      seekingFunding: true,
       status: 'never_started',
       abandonmentReasons: ['Lack of expertise', 'No team'],
       abandonmentStory:
@@ -45,12 +47,45 @@ function seedIfEmpty(): void {
       neededRoles: ['Unity C# Developer', '3D Environment Artist', 'Sound Designer'],
       likes: ['u1', 'u2', 'u3'],
       bookmarks: ['u1'],
+      reposts: [],
       commentsCount: 0,
       createdAt: now,
       updatedAt: now,
     },
     {
       id: 'proj-seed-2',
+      slug: 'bio-polymer-water-filter-lab',
+      ownerId: 'system-seed',
+      ownerUsername: 'dr_kavita_lab',
+      ownerName: 'Dr. Kavita Nair',
+      title: 'Moringa-Silica Low-Cost Heavy Metal Water Filter (Science Practical)',
+      shortDescription:
+        'Lab-tested bio-adsorbent water cartridge removing 94% lead & arsenic using agricultural waste. Seeking industrial design & seed funding.',
+      detailedDescription:
+        'Developed during our environmental chemistry practicals. The prototype cartridge works in bench-top filtration tests, but we need mechanical engineers to mold a durable household housing and grant/seed partners to scale field testing.',
+      category: 'Science & BioTech Practicals',
+      tags: ['Chemistry', 'CleanWater', 'Hardware', 'Sustainability', 'GrantReady'],
+      entryType: 'project',
+      seekingFunding: true,
+      status: 'unfinished',
+      abandonmentReasons: ['Lack of funding', 'No team'],
+      abandonmentStory:
+        'Lab spectroscopy confirmed heavy-metal binding efficiency, but lab grant expired before productizing the filter casing.',
+      problemSolved: 'Affordable rural water purification without electricity.',
+      originalObjective: 'Produce 200 field-trial units for rural schools.',
+      technologies: ['Bio-Adsorption', 'CAD Prototyping', 'Spectroscopy'],
+      openToResurrection: true,
+      openToCollaboration: true,
+      neededRoles: ['CAD Product Designer', 'Seed Funding Partner', 'Field Ops'],
+      likes: ['u1', 'u2', 'u3', 'u4'],
+      bookmarks: [],
+      reposts: [],
+      commentsCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'proj-seed-3',
       slug: 'kirana-pulse-hyperlocal-inventory',
       ownerId: 'system-seed',
       ownerUsername: 'neha_builds',
@@ -59,13 +94,15 @@ function seedIfEmpty(): void {
       shortDescription:
         'Built 70% of a Hindi/Marathi voice-enabled billing & stock tracker for local grocery stores before running out of runway.',
       detailedDescription:
-        'KiranaPulse lets neighborhood shopkeepers speak items into their phone to update stock and print GST bills. The React Native frontend and Node API work, but speech-to-text accuracy in noisy shops needed fine-tuning and we ran out of funds.',
+        'KiranaPulse lets neighborhood shopkeepers speak items into their phone to update stock and print GST bills. The React Native frontend and Node API work, but speech-to-text accuracy needed fine-tuning.',
       category: 'SaaS & FinTech',
       tags: ['React Native', 'Node.js', 'Voice AI', 'RetailTech'],
+      entryType: 'repo',
+      seekingFunding: true,
       status: 'abandoned',
       abandonmentReasons: ['Lack of funding', 'Business challenges'],
       abandonmentStory:
-        'Piloted with 12 shops in Thane & Mumbai. Users loved the idea, but we could not afford cloud voice API costs while bootstrapping.',
+        'Piloted with 12 shops in Thane & Mumbai. Users loved the idea, but cloud voice API costs exceeded our bootstrap budget.',
       problemSolved: 'Eliminates manual barcode scanning for small Indian retail stores.',
       originalObjective: 'Onboard 500 local stores with offline-first voice billing.',
       technologies: ['React Native', 'TypeScript', 'Node.js', 'Whisper API'],
@@ -75,35 +112,7 @@ function seedIfEmpty(): void {
       neededRoles: ['AI/ML Speech Engineer', 'Growth Co-Founder'],
       likes: ['u1', 'u2', 'u3', 'u4', 'u5'],
       bookmarks: ['u2'],
-      commentsCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'proj-seed-3',
-      slug: 'solar-mesh-microgrid-iot',
-      ownerId: 'system-seed',
-      ownerUsername: 'rohan_hw',
-      ownerName: 'Rohan Kulkarni',
-      title: 'SolarMesh — Peer-to-Peer Rooftop Solar Sharing Controller',
-      shortDescription:
-        'Hardware + firmware prototype allowing housing societies to share surplus solar power across meters. Resurrected by a 3-person team!',
-      detailedDescription:
-        'Originally shelved due to regulatory metering hurdles, SolarMesh was revived by two electrical engineers who adapted the firmware for internal EV charging load-balancing in apartment complexes.',
-      category: 'CleanTech & IoT',
-      tags: ['IoT', 'ESP32', 'Solar', 'EV Charging'],
-      status: 'resurrected',
-      abandonmentReasons: ['Technical difficulties', 'Lack of time'],
-      abandonmentStory:
-        'Shelved in 2025 after grid-tie regulations stalled; revived in 2026 for society EV charger load sharing.',
-      problemSolved: 'Prevents transformer overload when multiple EVs charge simultaneously using rooftop solar.',
-      originalObjective: 'Smart peer-to-peer energy routing for residential buildings.',
-      technologies: ['C++', 'ESP32', 'MQTT', 'React'],
-      openToResurrection: false,
-      openToCollaboration: true,
-      neededRoles: ['Embedded Firmware Tester'],
-      likes: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7'],
-      bookmarks: ['u1', 'u3'],
+      reposts: [],
       commentsCount: 0,
       createdAt: now,
       updatedAt: now,
@@ -115,20 +124,38 @@ function seedIfEmpty(): void {
 export function listProjects(req: Request, res: Response): void {
   seedIfEmpty();
   const db = readDb();
-  const { q, status, category, resurrectionOnly } = req.query;
+  const { q, status, category } = req.query;
 
-  let results = [...db.projects];
+  let results = db.projects.filter((p) => !p.archived);
+  let matchedUsers: any[] = [];
 
-  if (q && typeof q === 'string') {
-    const term = q.toLowerCase();
+  if (q && typeof q === 'string' && q.trim()) {
+    const term = q.trim().toLowerCase();
     results = results.filter(
       (p) =>
         p.title.toLowerCase().includes(term) ||
         p.shortDescription.toLowerCase().includes(term) ||
         p.category.toLowerCase().includes(term) ||
         p.tags.some((t) => t.toLowerCase().includes(term)) ||
-        p.ownerUsername.toLowerCase().includes(term)
+        p.ownerUsername.toLowerCase().includes(term) ||
+        (p.repositoryUrl && p.repositoryUrl.toLowerCase().includes(term))
     );
+
+    matchedUsers = db.users
+      .filter(
+        (u) =>
+          u.username.toLowerCase().includes(term) ||
+          u.fullName.toLowerCase().includes(term) ||
+          u.skills.some((s) => s.toLowerCase().includes(term))
+      )
+      .map((u) => ({
+        uid: u.uid,
+        username: u.username,
+        fullName: u.fullName,
+        avatarUrl: u.avatarUrl || '',
+        bio: u.bio,
+        skills: u.skills,
+      }));
   }
 
   if (status && typeof status === 'string' && status !== 'all') {
@@ -139,12 +166,8 @@ export function listProjects(req: Request, res: Response): void {
     results = results.filter((p) => p.category.toLowerCase() === category.toLowerCase());
   }
 
-  if (resurrectionOnly === 'true') {
-    results = results.filter((p) => p.openToResurrection || p.openToCollaboration);
-  }
-
   results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  res.json({ projects: results });
+  res.json({ projects: results, matchedUsers });
 }
 
 export function getProjectBySlug(req: Request, res: Response): void {
@@ -175,6 +198,10 @@ export function createProject(req: Request, res: Response): void {
     detailedDescription,
     category,
     tags,
+    entryType,
+    mediaUrl,
+    mediaKind,
+    seekingFunding,
     status,
     abandonmentReasons,
     abandonmentStory,
@@ -189,7 +216,7 @@ export function createProject(req: Request, res: Response): void {
   } = req.body;
 
   if (!title || !shortDescription || !category) {
-    res.status(400).json({ message: 'Title, short description, and category are required.' });
+    res.status(400).json({ message: 'Title, short description, and field/category are required.' });
     return;
   }
 
@@ -207,7 +234,11 @@ export function createProject(req: Request, res: Response): void {
     detailedDescription: detailedDescription ? String(detailedDescription).trim() : String(shortDescription).trim(),
     category: String(category).trim(),
     tags: Array.isArray(tags) ? tags : [],
-    status: status || 'abandoned',
+    entryType: entryType || (repositoryUrl ? 'repo' : 'project'),
+    mediaUrl: mediaUrl ? String(mediaUrl).trim() : undefined,
+    mediaKind: mediaKind || undefined,
+    seekingFunding: Boolean(seekingFunding),
+    status: status || 'never_started',
     abandonmentReasons: Array.isArray(abandonmentReasons) ? abandonmentReasons : [],
     abandonmentStory: abandonmentStory ? String(abandonmentStory).trim() : '',
     problemSolved: problemSolved ? String(problemSolved).trim() : '',
@@ -220,11 +251,10 @@ export function createProject(req: Request, res: Response): void {
     neededRoles: Array.isArray(neededRoles) ? neededRoles : [],
     likes: [],
     bookmarks: [],
+    reposts: [],
     commentsCount: 0,
     createdAt: now,
     updatedAt: now,
-    entryType: req.body.entryType || 'project',
-    videoUrl: req.body.videoUrl || undefined,
   };
 
   db.projects.unshift(newProject);
@@ -235,7 +265,7 @@ export function createProject(req: Request, res: Response): void {
 
 export function toggleLikeProject(req: Request, res: Response): void {
   if (!req.user) {
-    res.status(401).json({ message: 'Sign in to like projects.' });
+    res.status(401).json({ message: 'Sign in to like.' });
     return;
   }
 
@@ -253,7 +283,7 @@ export function toggleLikeProject(req: Request, res: Response): void {
       createNotification({
         recipientId: project.ownerId,
         type: 'like',
-        title: 'New Like on Your Project',
+        title: 'New Like',
         message: `@${req.user.username} liked "${project.title}"`,
         link: `/projects/${project.slug}`,
       });
@@ -266,9 +296,43 @@ export function toggleLikeProject(req: Request, res: Response): void {
   res.json({ likes: project.likes });
 }
 
+export function toggleRepostProject(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Sign in to repost.' });
+    return;
+  }
+
+  const db = readDb();
+  const project = db.projects.find((p) => p.id === req.params.id);
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+
+  if (!project.reposts) project.reposts = [];
+  const idx = project.reposts.indexOf(req.user.uid);
+  if (idx === -1) {
+    project.reposts.push(req.user.uid);
+    if (project.ownerId !== req.user.uid) {
+      createNotification({
+        recipientId: project.ownerId,
+        type: 'repost',
+        title: 'Project Reposted!',
+        message: `@${req.user.username} reposted "${project.title}" to their profile`,
+        link: `/projects/${project.slug}`,
+      });
+    }
+  } else {
+    project.reposts.splice(idx, 1);
+  }
+
+  writeDb(db);
+  res.json({ reposts: project.reposts });
+}
+
 export function toggleBookmarkProject(req: Request, res: Response): void {
   if (!req.user) {
-    res.status(401).json({ message: 'Sign in to bookmark projects.' });
+    res.status(401).json({ message: 'Sign in to save projects.' });
     return;
   }
 
@@ -309,36 +373,54 @@ export function addComment(req: Request, res: Response): void {
     return;
   }
 
+  const cleanContent = String(content).trim();
   const comment: DbComment = {
     id: crypto.randomUUID(),
     projectId: project.id,
     authorId: req.user.uid,
     authorUsername: req.user.username,
     authorName: req.user.fullName,
-    content: String(content).trim(),
+    content: cleanContent,
     createdAt: new Date().toISOString(),
   };
 
   db.comments.push(comment);
   project.commentsCount = db.comments.filter((c) => c.projectId === project.id).length;
-  writeDb(db);
 
+  // Notify owner
   if (project.ownerId !== req.user.uid) {
     createNotification({
       recipientId: project.ownerId,
       type: 'comment',
-      title: 'New Discussion Comment',
+      title: 'New Comment',
       message: `@${req.user.username} commented on "${project.title}"`,
       link: `/projects/${project.slug}`,
     });
   }
 
+  // Notify any @mentioned users
+  const mentions = cleanContent.match(/@([a-zA-Z0-9_]+)/g) || [];
+  for (const m of mentions) {
+    const mentionedUsername = m.slice(1).toLowerCase();
+    const target = db.users.find((u) => u.username === mentionedUsername);
+    if (target && target.uid !== req.user.uid) {
+      createNotification({
+        recipientId: target.uid,
+        type: 'tag',
+        title: 'You were tagged!',
+        message: `@${req.user.username} tagged you in "${project.title}"`,
+        link: `/projects/${project.slug}`,
+      });
+    }
+  }
+
+  writeDb(db);
   res.status(201).json({ comment });
 }
 
 export function submitProposal(req: Request, res: Response): void {
   if (!req.user) {
-    res.status(401).json({ message: 'Sign in to submit a resurrection or team proposal.' });
+    res.status(401).json({ message: 'Sign in to submit a proposal.' });
     return;
   }
 
@@ -377,15 +459,14 @@ export function submitProposal(req: Request, res: Response): void {
   };
 
   db.proposals.unshift(proposal);
-  writeDb(db);
-
   createNotification({
     recipientId: project.ownerId,
     type: 'proposal_received',
-    title: 'New Resurrection / Team Proposal!',
+    title: 'New Team / Resurrection Request!',
     message: `@${req.user.username} proposed to join/revive "${project.title}"`,
     link: `/dashboard`,
   });
+  writeDb(db);
 
   res.status(201).json({ proposal });
 }
@@ -431,7 +512,7 @@ export function updateProposalStatus(req: Request, res: Response): void {
   }
 
   if (proposal.projectOwnerId !== req.user.uid && proposal.applicantId !== req.user.uid) {
-    res.status(403).json({ message: 'Not authorized to update this proposal.' });
+    res.status(403).json({ message: 'Not authorized.' });
     return;
   }
 
@@ -439,21 +520,20 @@ export function updateProposalStatus(req: Request, res: Response): void {
   if (ownerFeedback) proposal.ownerFeedback = String(ownerFeedback);
   proposal.updatedAt = new Date().toISOString();
 
-  writeDb(db);
-
   if (status === 'accepted' || status === 'rejected') {
     createNotification({
       recipientId: proposal.applicantId,
       type: status === 'accepted' ? 'proposal_accepted' : 'proposal_rejected',
-      title: status === 'accepted' ? 'Team Proposal Accepted!' : 'Proposal Update',
+      title: status === 'accepted' ? 'Team Request Accepted!' : 'Proposal Update',
       message:
         status === 'accepted'
-          ? `You were accepted onto the team for "${proposal.projectTitle}"!`
+          ? `You joined the team for "${proposal.projectTitle}"!`
           : `Your proposal for "${proposal.projectTitle}" was declined.`,
       link: status === 'accepted' ? `/workspace/${proposal.projectId}` : `/dashboard`,
     });
   }
 
+  writeDb(db);
   res.json({ proposal });
 }
 
@@ -497,7 +577,7 @@ export function deleteProject(req: Request, res: Response): void {
 
   const project = db.projects[index];
   if (project.ownerId !== req.user.uid && req.user.role !== 'admin') {
-    res.status(403).json({ message: 'You can only delete your own projects or reels.' });
+    res.status(403).json({ message: 'You can only delete your own posts.' });
     return;
   }
 
@@ -506,5 +586,5 @@ export function deleteProject(req: Request, res: Response): void {
   db.proposals = db.proposals.filter((pr) => pr.projectId !== project.id);
   writeDb(db);
 
-  res.json({ success: true, deletedId: project.id });
+  res.json({ success: true });
 }

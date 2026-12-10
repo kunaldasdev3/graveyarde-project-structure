@@ -9,7 +9,33 @@
       "bio": "",
       "skills": [],
       "role": "user",
-      "createdAt": "2026-12-05T20:32:42.693Z"
+      "createdAt": "2026-12-05T20:32:42.693Z",
+      "education": "",
+      "qualification": "",
+      "statusHistory": [
+        {
+          "text": "Open to collaborate",
+          "createdAt": "2026-12-10T15:39:39.072Z"
+        }
+      ],
+      "statusText": "Open to collaborate",
+      "avatarUrl": "",
+      "preferences": {
+        "theme": "dark",
+        "language": "English",
+        "chatColor": "emerald",
+        "chatFont": "sans",
+        "chatFontSize": "base",
+        "notifications": {
+          "likes": true,
+          "comments": true,
+          "proposals": true,
+          "messages": true
+        }
+      },
+      "followers": [],
+      "following": [],
+      "activeSessions": []
     }
   ],
   "projects": [
@@ -55,7 +81,9 @@
       "bookmarks": [],
       "commentsCount": 0,
       "createdAt": "2026-12-05T20:48:10.404Z",
-      "updatedAt": "2026-12-05T21:02:07.834Z"
+      "updatedAt": "2026-12-05T21:02:07.834Z",
+      "adminOnlyChat": false,
+      "reposts": []
     },
     {
       "id": "proj-seed-1",
@@ -104,7 +132,8 @@
       ],
       "commentsCount": 0,
       "createdAt": "2026-12-04T21:44:21.868Z",
-      "updatedAt": "2026-12-04T21:44:21.868Z"
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
     },
     {
       "id": "proj-seed-2",
@@ -155,7 +184,8 @@
       ],
       "commentsCount": 0,
       "createdAt": "2026-12-04T21:44:21.868Z",
-      "updatedAt": "2026-12-04T21:44:21.868Z"
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
     },
     {
       "id": "proj-seed-3",
@@ -207,12 +237,62 @@
       ],
       "commentsCount": 0,
       "createdAt": "2026-12-04T21:44:21.868Z",
-      "updatedAt": "2026-12-04T21:44:21.868Z"
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
     }
   ],
   "proposals": [],
   "comments": [],
-  "workspaceMessages": [],
+  "chatRooms": [
+    {
+      "id": "public-global-lobby",
+      "type": "public_group",
+      "name": "GRAVEYARDE Builders Lounge (Public)",
+      "description": "Open community chat for pitching ideas, finding teammates, and discussing abandoned tech.",
+      "adminId": "system-seed",
+      "memberIds": [
+        "65946db2-9127-46cc-9629-68b8cb5f4bf4"
+      ],
+      "mutedMemberIds": [],
+      "adminOnlySend": false,
+      "inviteCode": "BUILDERS2026",
+      "e2eeRoomKey": "464dTFQw9PnILIC1JAZLAzL4OZtJTb5+wEygqskWoPs=",
+      "createdAt": "2026-12-10T15:38:44.404Z"
+    }
+  ],
+  "chatMessages": [
+    {
+      "id": "86c55480-7ac9-4c97-9eaa-6958de67502c",
+      "roomId": "public-global-lobby",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "ciphertext": "ET4hIpxdZM+TsdjSu67u0rYF",
+      "iv": "HnFMgl3wStqSjFQ3",
+      "integrityHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+      "createdAt": "2026-12-10T16:24:56.793Z"
+    }
+  ],
+  "workspaceMessages": [
+    {
+      "id": "9e81cc69-5edb-4a5a-bce4-10c1bf17dd2d",
+      "projectId": "85167101-cd5e-438b-b21e-3c2685c1ea4e",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "content": "hi welcome to our team",
+      "createdAt": "2026-12-10T14:58:58.346Z"
+    },
+    {
+      "id": "37fe6cbb-d6b8-4d27-ab40-21975f2b6254",
+      "projectId": "85167101-cd5e-438b-b21e-3c2685c1ea4e",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "content": "hi",
+      "createdAt": "2026-12-10T18:00:45.471Z"
+    }
+  ],
   "milestones": [],
   "notifications": []
 }

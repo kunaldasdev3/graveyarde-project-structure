@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { readDb, writeDb, DbWorkspaceMessage, DbMilestone } from '../config/localDb.js';
+import { createNotification } from '../utils/notify.js';
 
 function getMemberAccess(projectId: string, uid: string): {
   allowed: boolean;
@@ -251,7 +252,19 @@ export function updateMyProfile(req: Request, res: Response): void {
     return;
   }
 
-  const { fullName, bio, statusText, location, avatarUrl, coverUrl, skills } = req.body;
+  const {
+    fullName,
+    bio,
+    education,
+    qualification,
+    statusText,
+    location,
+    avatarUrl,
+    coverUrl,
+    skills,
+    preferences,
+  } = req.body;
+
   const db = readDb();
   const user = db.users.find((u) => u.uid === req.user!.uid);
 
@@ -262,11 +275,37 @@ export function updateMyProfile(req: Request, res: Response): void {
 
   if (fullName !== undefined) user.fullName = String(fullName).trim();
   if (bio !== undefined) user.bio = String(bio).trim();
-  if (statusText !== undefined) user.statusText = String(statusText).trim();
+  if (education !== undefined) user.education = String(education).trim();
+  if (qualification !== undefined) user.qualification = String(qualification).trim();
+  if (statusText !== undefined) {
+    const trimmed = String(statusText).trim();
+    if (trimmed && trimmed !== user.statusText) {
+      user.statusHistory = [
+        { text: trimmed, createdAt: new Date().toISOString() },
+        ...(user.statusHistory || []),
+      ].slice(0, 20);
+    }
+    user.statusText = trimmed;
+  }
   if (location !== undefined) user.location = String(location).trim();
   if (avatarUrl !== undefined) user.avatarUrl = String(avatarUrl).trim();
   if (coverUrl !== undefined) user.coverUrl = String(coverUrl).trim();
   if (Array.isArray(skills)) user.skills = skills;
+  if (preferences && typeof preferences === 'object') {
+    user.preferences = {
+      theme: preferences.theme || user.preferences?.theme || 'dark',
+      language: preferences.language || user.preferences?.language || 'English',
+      chatColor: preferences.chatColor || user.preferences?.chatColor || 'emerald',
+      chatFont: preferences.chatFont || user.preferences?.chatFont || 'sans',
+      chatFontSize: preferences.chatFontSize || user.preferences?.chatFontSize || 'base',
+      notifications: {
+        likes: preferences.notifications?.likes ?? true,
+        comments: preferences.notifications?.comments ?? true,
+        proposals: preferences.notifications?.proposals ?? true,
+        messages: preferences.notifications?.messages ?? true,
+      },
+    };
+  }
 
   writeDb(db);
   const { passwordHash: _, ...safeUser } = user;
@@ -277,13 +316,16 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   const username = String(req.params.username).toLowerCase();
   const db = readDb();
   const user = db.users.find((u) => u.username === username);
-
+  const repostedProjects = db.projects.filter((p) => (p.reposts || []).includes(user.uid));
+  // Include in res.json({ ..., repostedProjects, followers: user.followers, following: user.following })
   if (!user) {
     res.status(404).json({ message: 'User profile not found.' });
     return;
   }
 
-  const submittedProjects = db.projects.filter((p) => p.ownerId === user.uid);
+  const allUserProjects = db.projects.filter((p) => p.ownerId === user.uid);
+  const submittedProjects = allUserProjects.filter((p) => !p.archived);
+  const archivedProjects = allUserProjects.filter((p) => Boolean(p.archived));
   const savedProjects = db.projects.filter((p) => (p.bookmarks || []).includes(user.uid));
   const likedProjects = db.projects.filter((p) => (p.likes || []).includes(user.uid));
   const userComments = db.comments.filter((c) => c.authorId === user.uid);
@@ -299,17 +341,73 @@ export function getPublicUserProfile(req: Request, res: Response): void {
       username: user.username,
       fullName: user.fullName,
       bio: user.bio,
-      statusText: user.statusText || 'Available to collaborate',
+      education: user.education || '',
+      qualification: user.qualification || '',
+      statusText: user.statusText || 'Open to collaborate',
+      statusHistory: user.statusHistory || [],
       location: user.location || '',
       avatarUrl: user.avatarUrl || '',
       coverUrl: user.coverUrl || '',
       skills: user.skills,
+      preferences: user.preferences || {
+        theme: 'dark',
+        language: 'English',
+        chatColor: 'emerald',
+        chatFont: 'sans',
+        chatFontSize: 'base',
+        notifications: { likes: true, comments: true, proposals: true, messages: true },
+      },
       createdAt: user.createdAt,
     },
     submittedProjects,
+    archivedProjects,
     savedProjects,
     likedProjects,
     userComments,
     collaborations,
+  });
+}
+
+export function toggleFollowUser(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Sign in to follow creators.' });
+    return;
+  }
+
+  const targetUsername = String(req.params.username).toLowerCase();
+  const db = readDb();
+  const currentUser = db.users.find((u) => u.uid === req.user!.uid);
+  const targetUser = db.users.find((u) => u.username === targetUsername);
+
+  if (!currentUser || !targetUser) {
+    res.status(404).json({ message: 'User not found.' });
+    return;
+  }
+
+  if (currentUser.uid === targetUser.uid) {
+    res.status(400).json({ message: 'You cannot follow yourself.' });
+    return;
+  }
+
+  const isFollowing = currentUser.following.includes(targetUser.uid);
+  if (isFollowing) {
+    currentUser.following = currentUser.following.filter((id) => id !== targetUser.uid);
+    targetUser.followers = targetUser.followers.filter((id) => id !== currentUser.uid);
+  } else {
+    currentUser.following.push(targetUser.uid);
+    targetUser.followers.push(currentUser.uid);
+    createNotification({
+      recipientId: targetUser.uid,
+      type: 'follow',
+      title: 'New Follower',
+      message: `@${currentUser.username} started following you`,
+      link: `/u/${currentUser.username}`,
+    });
+  }
+
+  writeDb(db);
+  res.json({
+    following: !isFollowing,
+    followersCount: targetUser.followers.length,
   });
 }

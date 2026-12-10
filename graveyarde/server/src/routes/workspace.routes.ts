@@ -7,6 +7,7 @@ import {
   toggleMilestone,
   updateMyProfile,
   getPublicUserProfile,
+  toggleFollowUser,
 } from '../controllers/workspaceController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
@@ -19,5 +20,5 @@ router.post('/:projectId/messages', requireAuth, postWorkspaceMessage);
 router.patch('/:projectId/settings', requireAuth, updateGroupChatSettings);
 router.post('/:projectId/milestones', requireAuth, addMilestone);
 router.patch('/:projectId/milestones/:milestoneId', requireAuth, toggleMilestone);
-
+router.post('/users/:username/follow', requireAuth, toggleFollowUser);
 export default router;
