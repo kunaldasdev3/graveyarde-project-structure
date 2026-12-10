@@ -35,7 +35,14 @@
       },
       "followers": [],
       "following": [],
-      "activeSessions": []
+      "activeSessions": [
+        {
+          "sessionId": "c68f2f93-ab9c-4257-b0d1-8800ff14f08b",
+          "deviceType": "pc",
+          "deviceLabel": "PC / Web Browser",
+          "createdAt": "2026-12-10T18:21:29.797Z"
+        }
+      ]
     }
   ],
   "projects": [
