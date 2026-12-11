@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+server/.env
+client/.env
+server/data/db.json
+node_modules/
+.env
+server/data/db.json
