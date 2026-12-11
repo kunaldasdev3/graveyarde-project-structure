@@ -1,0 +1,305 @@
+{
+  "users": [
+    {
+      "uid": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "email": "doom1712@gmail.com",
+      "username": "doom17",
+      "fullName": "Dr.Doom",
+      "passwordHash": "$2b$10$Tor5AFoke3Pvwb0Ut5j7EeoaHn5Qn/3oY/RNNSIPUXljKtzNnYlsO",
+      "bio": "",
+      "skills": [],
+      "role": "user",
+      "createdAt": "2026-12-05T20:32:42.693Z",
+      "education": "",
+      "qualification": "",
+      "statusHistory": [
+        {
+          "text": "Open to collaborate",
+          "createdAt": "2026-12-10T15:39:39.072Z"
+        }
+      ],
+      "statusText": "Open to collaborate",
+      "avatarUrl": "",
+      "preferences": {
+        "theme": "dark",
+        "language": "English",
+        "chatColor": "emerald",
+        "chatFont": "sans",
+        "chatFontSize": "base",
+        "notifications": {
+          "likes": true,
+          "comments": true,
+          "proposals": true,
+          "messages": true
+        }
+      },
+      "followers": [],
+      "following": [],
+      "activeSessions": [
+        {
+          "sessionId": "c68f2f93-ab9c-4257-b0d1-8800ff14f08b",
+          "deviceType": "pc",
+          "deviceLabel": "PC / Web Browser",
+          "createdAt": "2026-12-10T18:21:29.797Z"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "85167101-cd5e-438b-b21e-3c2685c1ea4e",
+      "slug": "moodmap-your-feelings-visualized-8c17",
+      "ownerId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "ownerUsername": "doom17",
+      "ownerName": "Dr.Doom",
+      "title": "MoodMap – Your Feelings, Visualized",
+      "shortDescription": "A personal mood-tracking app that turns your everyday emotions into a colorful interactive map, helping you understand your habits, feelings, and lifestyle patterns.",
+      "detailedDescription": "The problem:\nPeople experience different emotions throughout the day but rarely remember how they felt yesterday, last week, or last month. Traditional journaling requires too much effort, and most people eventually stop using it.\nThe vision: MoodMap makes tracking emotions as easy as posting a status.\nUsers open the app, select their current mood, add a small note, and watch their personal emotional map grow.\n\nCore features:\nHow to Use Journaling Prompts on Heylixir | Reflect, Unload & Understand Your Health\n 1. One-tap mood check-in\nChoose from Happy, Sad, Angry, Calm, Anxious, Excited, or Neutral.\nMoodWise - Mood Tracker\n2. Mood Calendar\nEvery day gets a color based on the mood recorded.\nMood Tracker Mobile App UI - Mental Wellness & Self-Care App by Tonmoy Das on Dribbble\n3. Emotion Analytics\nWeekly and monthly charts reveal emotional patterns.\nMellow | Devpost\n4. Mini Journal\nAdd a short note explaining what happened during the day.",
+      "category": "Software & SaaS",
+      "tags": [],
+      "status": "resurrected",
+      "abandonmentReasons": [
+        "No team",
+        "Technical difficulties"
+      ],
+      "abandonmentStory": "Log in\n\ngive me a specification project with entrytype/status, industry/category, projector idea title, one-line pitch,  full vision and details , why did it flop or stall or share the hoest backstory or roadblocks, team roles needed, tech stack /engine,  GitHub / Figma / Design Doc Link (Optional)\n\nProject Specification – Unbuilt, Failed & Abandoned Project Ideas\nBelow is a project specification template designed for discovering, documenting, and potentially rebuilding projects that were abandoned, failed, discontinued, or never made it past the prototype stage.\n\nI've included a sample project to demonstrate the level of detail expected.\n\n1. Project specification template\nWriting\n\n\nProject Specification\n1. Basic Information\nEntry Type: Failed / Abandoned / Stalled / Discontinued / Unbuilt / Experimental / Open Source\nStatus: Idea / Prototype / MVP / Beta / Launched / Discontinued\nIndustry:\nCategory:\nProject Idea Title:\nOriginal Creator / Company:\nYear Started:\nYear Stopped (if applicable):\n2. One-Line Pitch\nA concise description of what the project was intended to accomplish and who it served.\n\n3. Full Vision & Project Details\nOriginal problem being solved\nTarget audience and user personas\nCore concept and product vision\nMain features and functionality\nExpected user experience\nBusiness model or monetization strategy\nWhat made the idea different\nLong-term vision and potential impact\n4. Why Did It Flop, Stall, or Fail?\nHonest project backstory\nTechnical limitations\nFunding and resource constraints\nMarket timing and competition\nProduct-market fit issues\nLeadership or team challenges\nMarketing and distribution problems\nLegal, regulatory, or operational roadblocks\nWhat ultimately caused the project to stop?\nWhat could have saved it?\n5. Team Roles Needed\nProduct Manager\nUI/UX Designer\nFrontend Developer\nBackend Developer\nAI/ML Engineer (if required)\nDevOps / Infrastructure Engineer\nQA Engineer\nMarketing / Growth Specialist\nIndustry-specific specialists\n6. Technology Stack / Engine\nFrontend:\nBackend:\nDatabase:\nAI / ML:\nCloud / Hosting:\nAPIs / Integrations:\nGame Engine (if applicable):\nDevelopment Tools:\n7. Project Resources\nGitHub:\nFigma:\nDesign Document:\nOriginal Website:\nArchived Website:\nResearch / References:\n8. Revival Opportunity\nCan this project be rebuilt today?\nWhat has changed in the market?\nWhat should be done differently?\nWhat would the modern MVP look like?\nEstimated complexity: Low / Medium / High\nRevival potential: Low / Medium / High\n9. Lessons Learned\nWhat can founders, developers, designers, and researchers learn from this project's journey?\n\n10. Sources & Verification\nDocument the sources used to verify the project's history, status, and reasons for failure. Separate confirmed facts from speculation.\n\n2. Sample project specification\nDiscontinued\nConsumer Technology\nSocial Networking\nGoogle+\nDéfinition : Google + - Twaino\n \nAndy Hertzfeld on Google+, UI design how Bob Dylan influenced the Mac - TNW Apple\n \nFile:Google plus.2014.A.png - Wikimedia Commons\n\n \nEntry Type: Discontinued project\n\nStatus: Launched → Discontinued (2019)\n\nIndustry: Technology / Social Media\n\nCategory: Social Networking\n\nOne-line pitch: A social networking platform that lets people organize their connections into groups called Circles and share content with the right audiences.\n\nFull vision & details\nGoogle+ aimed to create a more organized social networking experience, integrating social connections with Google's existing products.\n\nKey features:\n\nCircles for organizing friends, family, and colleagues.\n\nHangouts for video conversations.\n\nCommunities for interest-based discussions.\n\nCollections for sharing themed content.\n\nIntegration with Google services.\n\nOriginal vision: Make online social interactions more meaningful through identity, relationships, and interest-based sharing.\n\nWhy did it flop or stall?\nIt struggled to establish a compelling reason for users to switch from Facebook and other established networks.\n\nUser engagement and social activity were not strong enough.\n\nThe product's integration with other Google services created friction for some users.\n\nA major API data exposure issue and broader privacy concerns contributed to Google's decision to shut it down.\n\nHonest backstory: Google+ had substantial resources and distribution, but distribution alone could not create an active social community. It struggled to build a sustainable social graph and a distinct identity.\n\nTeam roles needed for a revival\nProduct Manager\n\nSocial Product Designer\n\nFrontend Engineer\n\nBackend Engineer\n\nTrust & Safety Engineer\n\nData Engineer\n\nCommunity Growth Manager\n\nTech stack / engine\nIllustrative modern rebuild stack, not Google's verified original stack.\n\nFrontend: React / Next.js\n\nBackend: Node.js\n\nDatabase: PostgreSQL\n\nReal-time: WebSockets\n\nStorage: S3-compatible object storage\n\nInfrastructure: Google Cloud / AWS\n\nProject resources\nGoogle GitHub \n\nGoogle official website \n\nGoogle+ history \n\nRevival opportunity\nA modern version could focus on private communities, user-controlled data, and interest-based social networks instead of competing directly with mainstream social media.\n\n3. Other projects worth investigating\nThese are interesting candidates for deeper specifications.\n\nGoogle Stadia Controller - MOBPC Oman\n \n1. Google Stadia\n\nDiscontinued\nIndustry: Gaming\n\nCategory: Cloud gaming\n\nCore idea: Stream console-quality games without owning a gaming console.\n\nInvestigation: Game library, infrastructure costs, business model, and developer adoption.\n\nOriginal service \n\nQuibi: New Episodes Daily | iOS Icon Gallery\n \n2. Quibi\n\nDiscontinued\nIndustry: Entertainment\n\nCategory: Short-form premium streaming\n\nCore idea: Premium entertainment episodes designed for mobile viewing.\n\nInvestigation: Subscription strategy, content costs, and audience behavior.\n\nProject history \n\n5 Best-Tested Juicers for Your Money\n \n3. Juicero\n\nFailed startup\nIndustry: Consumer Hardware\n\nCategory: Smart kitchen appliances\n\nCore idea: A connected juice-pressing ecosystem.\n\nInvestigation: Product complexity, pricing, and value proposition.\n\nProject history \n\nAmazon Fire Phone  规格、评论和价格\n \n4. Amazon Fire Phone\n\nDiscontinued\nIndustry: Consumer Electronics\n\nCategory: Smartphones\n\nCore idea: A smartphone with dynamic perspective and Amazon ecosystem integration.\n\nInvestigation: Differentiation, app ecosystem, and pricing.\n\nProject history \n\n4. Let's define your project discovery direction\nI can generate a complete collection of detailed project specifications using this structure.\n\nWhat kind of projects should the collection contain?\n\nProject entry type\n\nFailed and abandoned projects\n\nStalled prototypes and MVPs\n\nDiscontinued products and startups\n\nUnbuilt and forgotten concepts\n\nAll types\nIndustry / category\n\nAll industries\n\nAI / Machine Learning\n\nSaaS / Developer Tools\n\nGaming / Game Development\n\nSocial Media / Consumer Apps\n\nFinTech / EdTech / HealthTech\n\nHardware / Robotics / IoT\nNumber of project specifications\n\n5 detailed projects\n\n10 detailed projects\n\n20 detailed projects\n\n50-project research database\nMain objective\n\nFind ideas worth rebuilding\n\nStudy startup failures\n\nDiscover portfolio projects\n\nResearch historical product concepts\nImportant: I recommend documenting the real reasons behind each project's failure, rather than inventing a backstory. Mark unavailable GitHub repositories, Figma files, and design documents as unavailable instead of fabricating links.\n\n\nFor the app-spec project, here’s one no-code app-building platform option.\nLearn more\n\n\nEmergent Labs\nBuild Real Apps Without Code\nDescribe your idea, Emergent builds a production-ready app. Free — 10 credits included.\nAd\n\n\ngive me one project based on this it just a timepass make a random\n\nProject Specification 001 — MoodMap\nExperimental\nMVP Concept\nConsumer Tech\nMoodMap — Playful Mood Tracking & Wellness App UI by Ridoy Ahmed for Arobix Design on Dribbble\n \nMoodpress – Mood Tracker Mobile App Design by SHIMUL BILLAH on Dribbble\n \nConscio - Mental Health Journaling App by Emura on Dribbble\n\n \n1. Basic Information\nField\n\nDetails\n\nEntry Type\n\nExperimental / Unbuilt\n\nStatus\n\nIdea / Concept\n\nIndustry\n\nTechnology\n\nCategory\n\nProductivity / Lifestyle\n\nProject Title\n\nMoodMap – Your Feelings, Visualized\n\nCreator\n\nFictional concept\n\nYear\n\n2026\n\n2. One-line pitch\nA personal mood-tracking app that turns your everyday emotions into a colorful interactive map, helping you understand your habits, feelings, and lifestyle patterns.\n\n3. Full vision & details\nThe problem:\n\nPeople experience different emotions throughout the day but rarely remember how they felt yesterday, last week, or last month.\n\nTraditional journaling requires too much effort, and most people eventually stop using it.\n\nThe vision:\n\nMoodMap makes tracking emotions as easy as posting a status.\n\nUsers open the app, select their current mood, add a small note, and watch their personal emotional map grow.\n\nCore features:\n\nHow to Use Journaling Prompts on Heylixir | Reflect, Unload & Understand Your Health\n \n1. One-tap mood check-in\n\nChoose from Happy, Sad, Angry, Calm, Anxious, Excited, or Neutral.\n\nMoodWise - Mood Tracker\n \n2. Mood Calendar\n\nEvery day gets a color based on the mood recorded.\n\nMood Tracker Mobile App UI - Mental Wellness & Self-Care App by Tonmoy Das on Dribbble\n \n3. Emotion Analytics\n\nWeekly and monthly charts reveal emotional patterns.\n\nMellow | Devpost\n \n4. Mini Journal\n\nAdd a short note explaining what happened during the day.\n\nFuture features:\n\nAI-generated weekly mood summaries.\n\nMusic recommendations based on selected mood.\n\nPrivate mood-sharing circles.\n\nMood reminders.\n\nPersonal mood timeline.\n\n4. Why did it flop or stall?\nSince MoodMap is a fictional, unbuilt concept, it has no real failure history. Here's a hypothetical backstory:\n\nThe project started as a weekend experiment by two developers who wanted to build something different from traditional productivity apps.\n\nInitially, the team created a beautiful interface and basic mood-selection functionality.\n\nBut things started going wrong:\n\nUsers found the app interesting but forgot to check in daily.\n\nThe novelty wore off after the first week.\n\nThe team spent more time designing animations than improving retention.\n\nAI features increased development complexity.\n\nNobody had a clear monetization strategy.\n\nThe developers eventually lost interest and stopped updating the prototype.\n\nThe honest reason it stalled: It was a fun idea, but the team built features before proving that users actually wanted to maintain a daily mood-tracking habit.",
+      "problemSolved": "",
+      "originalObjective": "",
+      "technologies": [
+        "react native",
+        "node js",
+        "postgreSQL",
+        "figma",
+        "github"
+      ],
+      "openToResurrection": true,
+      "openToCollaboration": true,
+      "neededRoles": [
+        "Product Designer",
+        "Frontend Developer",
+        "Backend Developer",
+        "AI Engineer",
+        "Product Manager",
+        "QA Tester"
+      ],
+      "likes": [
+        "65946db2-9127-46cc-9629-68b8cb5f4bf4"
+      ],
+      "bookmarks": [],
+      "commentsCount": 0,
+      "createdAt": "2026-12-05T20:48:10.404Z",
+      "updatedAt": "2026-12-05T21:02:07.834Z",
+      "adminOnlyChat": false,
+      "reposts": []
+    },
+    {
+      "id": "proj-seed-1",
+      "slug": "chronos-vr-time-loop-rpg",
+      "ownerId": "system-seed",
+      "ownerUsername": "arjun_dev",
+      "ownerName": "Arjun Mehta",
+      "title": "Chronos: Echoes of Mumbai (Sci-Fi Action RPG Concept)",
+      "shortDescription": "An open-world sci-fi game concept set in 2099 Mumbai where players rewind 30-second combat loops. Looking for Unity devs & 3D artists.",
+      "detailedDescription": "I wrote the full game design document, combat mechanics, and narrative script for a time-loop action RPG set in futuristic Mumbai. I have zero 3D modeling or Unity C# experience, so I am posting the concept here to build a passionate indie team from scratch.",
+      "category": "Game Development",
+      "tags": [
+        "Unity",
+        "Sci-Fi",
+        "Game Design",
+        "Indie Game",
+        "3D"
+      ],
+      "status": "never_started",
+      "abandonmentReasons": [
+        "Lack of expertise",
+        "No team"
+      ],
+      "abandonmentStory": "Completed the 40-page Game Design Document and storyboards, but lacked technical game dev teammates to build the playable prototype.",
+      "problemSolved": "Brings authentic Indian cyberpunk world-building into tactical time-loop RPG combat.",
+      "originalObjective": "Build a playable 15-minute vertical slice demo for Steam Next Fest.",
+      "technologies": [
+        "Unity",
+        "C#",
+        "Blender"
+      ],
+      "openToResurrection": true,
+      "openToCollaboration": true,
+      "neededRoles": [
+        "Unity C# Developer",
+        "3D Environment Artist",
+        "Sound Designer"
+      ],
+      "likes": [
+        "u1",
+        "u2",
+        "u3"
+      ],
+      "bookmarks": [
+        "u1"
+      ],
+      "commentsCount": 0,
+      "createdAt": "2026-12-04T21:44:21.868Z",
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
+    },
+    {
+      "id": "proj-seed-2",
+      "slug": "kirana-pulse-hyperlocal-inventory",
+      "ownerId": "system-seed",
+      "ownerUsername": "neha_builds",
+      "ownerName": "Neha Sharma",
+      "title": "KiranaPulse — Voice-First Inventory SaaS (Paused MVP)",
+      "shortDescription": "Built 70% of a Hindi/Marathi voice-enabled billing & stock tracker for local grocery stores before running out of runway.",
+      "detailedDescription": "KiranaPulse lets neighborhood shopkeepers speak items into their phone to update stock and print GST bills. The React Native frontend and Node API work, but speech-to-text accuracy in noisy shops needed fine-tuning and we ran out of funds.",
+      "category": "SaaS & FinTech",
+      "tags": [
+        "React Native",
+        "Node.js",
+        "Voice AI",
+        "RetailTech"
+      ],
+      "status": "abandoned",
+      "abandonmentReasons": [
+        "Lack of funding",
+        "Business challenges"
+      ],
+      "abandonmentStory": "Piloted with 12 shops in Thane & Mumbai. Users loved the idea, but we could not afford cloud voice API costs while bootstrapping.",
+      "problemSolved": "Eliminates manual barcode scanning for small Indian retail stores.",
+      "originalObjective": "Onboard 500 local stores with offline-first voice billing.",
+      "technologies": [
+        "React Native",
+        "TypeScript",
+        "Node.js",
+        "Whisper API"
+      ],
+      "repositoryUrl": "https://github.com/example/kiranapulse-archive",
+      "openToResurrection": true,
+      "openToCollaboration": true,
+      "neededRoles": [
+        "AI/ML Speech Engineer",
+        "Growth Co-Founder"
+      ],
+      "likes": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5"
+      ],
+      "bookmarks": [
+        "u2"
+      ],
+      "commentsCount": 0,
+      "createdAt": "2026-12-04T21:44:21.868Z",
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
+    },
+    {
+      "id": "proj-seed-3",
+      "slug": "solar-mesh-microgrid-iot",
+      "ownerId": "system-seed",
+      "ownerUsername": "rohan_hw",
+      "ownerName": "Rohan Kulkarni",
+      "title": "SolarMesh — Peer-to-Peer Rooftop Solar Sharing Controller",
+      "shortDescription": "Hardware + firmware prototype allowing housing societies to share surplus solar power across meters. Resurrected by a 3-person team!",
+      "detailedDescription": "Originally shelved due to regulatory metering hurdles, SolarMesh was revived by two electrical engineers who adapted the firmware for internal EV charging load-balancing in apartment complexes.",
+      "category": "CleanTech & IoT",
+      "tags": [
+        "IoT",
+        "ESP32",
+        "Solar",
+        "EV Charging"
+      ],
+      "status": "resurrected",
+      "abandonmentReasons": [
+        "Technical difficulties",
+        "Lack of time"
+      ],
+      "abandonmentStory": "Shelved in 2025 after grid-tie regulations stalled; revived in 2026 for society EV charger load sharing.",
+      "problemSolved": "Prevents transformer overload when multiple EVs charge simultaneously using rooftop solar.",
+      "originalObjective": "Smart peer-to-peer energy routing for residential buildings.",
+      "technologies": [
+        "C++",
+        "ESP32",
+        "MQTT",
+        "React"
+      ],
+      "openToResurrection": false,
+      "openToCollaboration": true,
+      "neededRoles": [
+        "Embedded Firmware Tester"
+      ],
+      "likes": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7"
+      ],
+      "bookmarks": [
+        "u1",
+        "u3"
+      ],
+      "commentsCount": 0,
+      "createdAt": "2026-12-04T21:44:21.868Z",
+      "updatedAt": "2026-12-04T21:44:21.868Z",
+      "reposts": []
+    }
+  ],
+  "proposals": [],
+  "comments": [],
+  "chatRooms": [
+    {
+      "id": "public-global-lobby",
+      "type": "public_group",
+      "name": "GRAVEYARDE Builders Lounge (Public)",
+      "description": "Open community chat for pitching ideas, finding teammates, and discussing abandoned tech.",
+      "adminId": "system-seed",
+      "memberIds": [
+        "65946db2-9127-46cc-9629-68b8cb5f4bf4"
+      ],
+      "mutedMemberIds": [],
+      "adminOnlySend": false,
+      "inviteCode": "BUILDERS2026",
+      "e2eeRoomKey": "464dTFQw9PnILIC1JAZLAzL4OZtJTb5+wEygqskWoPs=",
+      "createdAt": "2026-12-10T15:38:44.404Z"
+    }
+  ],
+  "chatMessages": [
+    {
+      "id": "86c55480-7ac9-4c97-9eaa-6958de67502c",
+      "roomId": "public-global-lobby",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "ciphertext": "ET4hIpxdZM+TsdjSu67u0rYF",
+      "iv": "HnFMgl3wStqSjFQ3",
+      "integrityHash": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+      "createdAt": "2026-12-10T16:24:56.793Z"
+    }
+  ],
+  "workspaceMessages": [
+    {
+      "id": "9e81cc69-5edb-4a5a-bce4-10c1bf17dd2d",
+      "projectId": "85167101-cd5e-438b-b21e-3c2685c1ea4e",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "content": "hi welcome to our team",
+      "createdAt": "2026-12-10T14:58:58.346Z"
+    },
+    {
+      "id": "37fe6cbb-d6b8-4d27-ab40-21975f2b6254",
+      "projectId": "85167101-cd5e-438b-b21e-3c2685c1ea4e",
+      "senderId": "65946db2-9127-46cc-9629-68b8cb5f4bf4",
+      "senderUsername": "doom17",
+      "senderName": "Dr.Doom",
+      "content": "hi",
+      "createdAt": "2026-12-10T18:00:45.471Z"
+    }
+  ],
+  "milestones": [],
+  "notifications": []
+}
