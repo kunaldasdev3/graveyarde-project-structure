@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,6 +15,8 @@ import {
 import { apiRequest } from '../../api/http';
 import { useAuth } from '../../contexts/AuthContext';
 import { encryptE2EEMessage, decryptE2EEMessage } from '../../utils/e2eeCrypto';
+/*import { defineConfig}from 'vite'
+import react from '@vitejs/plugin-react';*/
 
 const GROUP_NAME_COLORS = [
   'text-amber-400',
@@ -25,6 +27,14 @@ const GROUP_NAME_COLORS = [
   'text-lime-400',
   'text-orange-400',
 ];
+/*export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: true,
+    port: 5173,
+  },
+});*/
+
 
 function getColorForUser(uid: string): string {
   let hash = 0;
@@ -45,13 +55,14 @@ export const ChatRoomPage: React.FC = () => {
   const [showSettingsDrawer, setShowSettingsDrawer] = useState(false);
   const [newMemberUsername, setNewMemberUsername] = useState('');
   const [callBanner, setCallBanner] = useState('');
+  const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const chatPrefs = JSON.parse(
     localStorage.getItem('graveyarde_chat_prefs') ||
       '{"chatColor":"emerald","chatFont":"sans","chatFontSize":"base"}'
   );
 
-  const loadRoom = async () => {
+  const loadRoom = async (scrollToBottom = false) => {
     if (!roomId) return;
     try {
       const res = await apiRequest<{ room: any; messages: any[]; members: any[] }>(
@@ -70,15 +81,23 @@ export const ChatRoomPage: React.FC = () => {
         })
       );
       setMessages(decrypted);
+      if (scrollToBottom) {
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+      }
     } catch (err: any) {
-      alert(err.message);
+      console.error(err.message);
     }
   };
 
   useEffect(() => {
     loadRoom();
-    const interval = setInterval(loadRoom, 6000);
-    return () => clearInterval(interval);
+    const onFocus = () => loadRoom();
+    const interval = setInterval(() => loadRoom(), 1500);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [roomId]);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -87,7 +106,6 @@ export const ChatRoomPage: React.FC = () => {
     const rawText = inputText.trim();
     setInputText('');
 
-    // Optimistic single-tick state if offline/queued
     const tempId = `temp-${Date.now()}`;
     const isOffline = !navigator.onLine;
     setMessages((prev) => [
@@ -102,6 +120,7 @@ export const ChatRoomPage: React.FC = () => {
         createdAt: new Date().toISOString(),
       },
     ]);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
 
     try {
       const encrypted = await encryptE2EEMessage(rawText, room.e2eeRoomKey);
@@ -109,7 +128,7 @@ export const ChatRoomPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify(encrypted),
       });
-      loadRoom();
+      loadRoom(true);
     } catch (err: any) {
       alert(err.message);
     }
@@ -118,7 +137,7 @@ export const ChatRoomPage: React.FC = () => {
   const handleDeleteMessage = async (messageId: string) => {
     if (!window.confirm('Delete this message?')) return;
     await apiRequest(`/chat/messages/${messageId}`, { method: 'DELETE' });
-    loadRoom();
+    loadRoom(false);
   };
 
   const handleAdminUpdate = async (payload: any) => {
@@ -128,7 +147,7 @@ export const ChatRoomPage: React.FC = () => {
       body: JSON.stringify(payload),
     });
     setNewMemberUsername('');
-    loadRoom();
+    loadRoom(false);
   };
 
   if (!room) {
@@ -149,7 +168,7 @@ export const ChatRoomPage: React.FC = () => {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col bg-slate-950 text-slate-100">
-      {/* Top Chat Header: Profile on Left; Call, Video Call & Settings on Right */}
+      {/* Top Chat Header */}
       <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-4 py-3">
         <div className="flex items-center gap-3">
           <Link to="/messages" className="rounded-full p-1.5 text-slate-300 hover:bg-slate-800">
@@ -169,7 +188,6 @@ export const ChatRoomPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* Right Corner: Call, Video Call, Settings */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCallBanner(`Encrypted Voice Call ringing ${room.name}...`)}
@@ -195,7 +213,6 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Active Call Toast */}
       {callBanner && (
         <div className="flex items-center justify-between bg-emerald-600 px-4 py-2 text-xs font-bold text-white">
           <span>📞 {callBanner}</span>
@@ -205,7 +222,6 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       )}
 
-      {/* Group Settings Drawer */}
       {showSettingsDrawer && (
         <div className="border-b border-slate-800 bg-slate-900 p-4 text-xs">
           <p className="font-bold text-emerald-400">
@@ -240,7 +256,7 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       )}
 
-      {/* Full-Screen Text Area */}
+      {/* Messages List */}
       <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
         {messages.map((m) => {
           const isMine = m.senderId === user?.uid;
@@ -253,7 +269,6 @@ export const ChatRoomPage: React.FC = () => {
                   isMine ? bubbleBg[chatPrefs.chatColor] || bubbleBg.emerald : 'bg-slate-900 text-slate-100'
                 }`}
               >
-                {/* Group Chat: Random distinct color per member; 1-on-1 Direct: No username shown */}
                 {!isDirect && !isMine && (
                   <p className={`mb-0.5 text-[11px] font-bold ${senderColor}`}>
                     ~ {m.senderName} (@{m.senderUsername})
@@ -269,7 +284,6 @@ export const ChatRoomPage: React.FC = () => {
                   <p className="text-sm leading-snug">{m.text}</p>
                 )}
 
-                {/* Bottom Row Inside Bubble: Timestamp + WhatsApp Ticks (Single=Offline, Double=Delivered, Gold/Contrasting Double=Read) */}
                 <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] opacity-85">
                   <span>
                     {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -301,6 +315,7 @@ export const ChatRoomPage: React.FC = () => {
             </div>
           );
         })}
+        <div ref={bottomRef} />
       </div>
 
       {/* Bottom Message Input */}

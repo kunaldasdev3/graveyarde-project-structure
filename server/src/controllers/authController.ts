@@ -13,7 +13,7 @@ function detectDeviceType(userAgent: string): 'mobile' | 'pc' {
 }
 
 function signPersistentToken(user: DbUser, sessionId: string): string {
-  // No short expiry: stays logged in until user explicitly logs out
+  // No expiration: stays permanently logged in until user explicitly clicks Log Out
   return jwt.sign(
     {
       uid: user.uid,
@@ -31,21 +31,26 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
   const { fullName, username, email, password, bio, skills } = req.body;
 
   if (!fullName || !username || !email || !password) {
-    res.status(400).json({ message: 'Full name, username, email, and password are required.' });
+    res.status(400).json({ message: 'Please fill in Full Name, Username, Email, and Password.' });
+    return;
+  }
+
+  if (String(password).length < 6) {
+    res.status(400).json({ message: 'Password must be at least 6 characters long.' });
     return;
   }
 
   const db = readDb();
   const normalizedEmail = String(email).trim().toLowerCase();
-  const normalizedUsername = String(username).trim().toLowerCase();
+  const normalizedUsername = String(username).trim().replace(/^@/, '').toLowerCase();
 
   if (db.users.some((u) => u.email === normalizedEmail)) {
-    res.status(409).json({ message: 'An account with this email already exists.' });
+    res.status(409).json({ message: 'This email is already registered. Please sign in instead.' });
     return;
   }
 
   if (db.users.some((u) => u.username === normalizedUsername)) {
-    res.status(409).json({ message: 'This username is already taken.' });
+    res.status(409).json({ message: `Username "@${normalizedUsername}" is already taken.` });
     return;
   }
 
@@ -85,48 +90,55 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
 }
 
 export async function loginUser(req: Request, res: Response): Promise<void> {
-  const { email, password } = req.body;
+  const identifier = req.body.identifier || req.body.email;
+  const { password } = req.body;
 
-  if (!email || !password) {
-    res.status(400).json({ message: 'Email and password are required.' });
+  if (!identifier || !String(identifier).trim()) {
+    res.status(400).json({ message: 'Login failed: Please enter your Email or Username.' });
+    return;
+  }
+
+  if (!password) {
+    res.status(400).json({ message: 'Login failed: Please enter your Password.' });
     return;
   }
 
   const db = readDb();
-  const normalizedEmail = String(email).trim().toLowerCase();
-  const user = db.users.find((u) => u.email === normalizedEmail);
+  const cleanId = String(identifier).trim().replace(/^@/, '').toLowerCase();
+
+  const user = db.users.find(
+    (u) => u.email.toLowerCase() === cleanId || u.username.toLowerCase() === cleanId
+  );
 
   if (!user) {
-    res.status(401).json({ message: 'Invalid email or password.' });
+    res.status(404).json({
+      message: `Login failed: No account found matching "${identifier}". Check your Email/Username or create an account.`,
+    });
     return;
   }
 
   const isMatch = await bcrypt.compare(String(password), user.passwordHash);
   if (!isMatch) {
-    res.status(401).json({ message: 'Invalid email or password.' });
-    return;
-  }
-
-  // Enforce max 2 devices: 1 Mobile + 1 PC
-  const deviceType = detectDeviceType(req.headers['user-agent'] || '');
-  const existingSameType = user.activeSessions.find((s) => s.deviceType === deviceType);
-
-  if (existingSameType) {
-    res.status(403).json({
-      message: `Device Limit Reached: You are already logged in on another ${
-        deviceType === 'mobile' ? 'Mobile phone' : 'PC / Web browser'
-      }. Only 1 Mobile and 1 PC login are allowed at a time—please log out from that device first.`,
+    res.status(401).json({
+      message: 'Login failed: Incorrect password entered. Click the eye icon to verify your password.',
     });
     return;
   }
 
+  // Allow 1 Mobile + 1 PC simultaneously. If logging in again on the same device type, refresh that slot cleanly.
+  const deviceType = detectDeviceType(req.headers['user-agent'] || '');
+  const otherDeviceSessions = user.activeSessions.filter((s) => s.deviceType !== deviceType);
+
   const sessionId = crypto.randomUUID();
-  user.activeSessions.push({
-    sessionId,
-    deviceType,
-    deviceLabel: deviceType === 'mobile' ? 'Mobile Device' : 'PC / Web Browser',
-    createdAt: new Date().toISOString(),
-  });
+  user.activeSessions = [
+    ...otherDeviceSessions,
+    {
+      sessionId,
+      deviceType,
+      deviceLabel: deviceType === 'mobile' ? 'Mobile Device' : 'PC / Web Browser',
+      createdAt: new Date().toISOString(),
+    },
+  ];
   writeDb(db);
 
   const token = signPersistentToken(user, sessionId);
@@ -163,7 +175,7 @@ export function getMe(req: Request, res: Response): void {
   const db = readDb();
   const user = db.users.find((u) => u.uid === req.user!.uid);
   if (!user) {
-    res.status(404).json({ message: 'User not found.' });
+    res.status(404).json({ message: 'User account not found.' });
     return;
   }
 

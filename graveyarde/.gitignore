@@ -1,6 +1,0 @@
-node_modules/
-dist/
-.env
-server/.env
-client/.env
-server/data/db.json

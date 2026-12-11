@@ -1,4 +1,18 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const DYNAMIC_HOST = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+
+function resolveApiBaseUrl(): string {
+  const raw = import.meta.env.VITE_API_BASE_URL;
+  if (raw && typeof raw === 'string' && raw.trim()) {
+    // Strip accidental markdown brackets if pasted into .env
+    const cleaned = raw.trim().replace(/^\[|\]$/g, '');
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+      return cleaned.replace(/\/+$/, '');
+    }
+  }
+  return `http://${DYNAMIC_HOST}:5000/api`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 export async function apiRequest<T>(
   endpoint: string,
@@ -14,14 +28,25 @@ export async function apiRequest<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      'Connection failed: Cannot reach the GRAVEYARDE backend server (port 5000). Make sure the server terminal is running.'
+    );
+  }
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.message || 'Request failed');
+    const err = new Error(data.message || `Server error (${response.status})`) as Error & {
+      status?: number;
+    };
+    err.status = response.status;
+    throw err;
   }
 
   return data as T;
