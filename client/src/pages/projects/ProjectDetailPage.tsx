@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { Repeat2 } from 'lucide-react';
 import { apiRequest } from '../../api/http';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -27,6 +28,7 @@ interface ProjectDetail {
   neededRoles: string[];
   likes: string[];
   bookmarks: string[];
+  reposts: string[];
   commentsCount: number;
   createdAt: string;
 }
@@ -99,6 +101,19 @@ export const ProjectDetailPage: React.FC = () => {
       alert(err.message);
     }
   };
+
+  const handleRepost = async () => {
+    if (!project || !user) return;
+    try {
+      const res = await apiRequest<{ reposts: string[] }>(`/projects/${project.id}/repost`, {
+        method: 'POST',
+      });
+      setProject({ ...project, reposts: res.reposts });
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
   const handleBookmark = async () => {
     if (!project || !user) return;
     try {
@@ -176,7 +191,8 @@ export const ProjectDetailPage: React.FC = () => {
   }
 
   const isLiked = user ? project.likes.includes(user.uid) : false;
-  const isBookmarked = user ? project.bookmarks.includes(user.uid) : false;
+  const isReposted = user ? (project.reposts || []).includes(user.uid) : false;
+  const isBookmarked = user ? (project.bookmarks || []).includes(user.uid) : false;
   const isOwner = user?.uid === project.ownerId;
 
   return (
@@ -196,30 +212,44 @@ export const ProjectDetailPage: React.FC = () => {
               <span className="text-sm text-slate-400">{project.category}</span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
-              onClick={handleLike}
-              disabled={!user}
-              className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                isLiked
-                  ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
-              }`}
-            >
-              ♥ {project.likes.length} {isLiked ? 'Liked' : 'Like'}
-            </button>
+                onClick={handleLike}
+                disabled={!user}
+                className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                  isLiked
+                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                ♥ {project.likes.length} {isLiked ? 'Liked' : 'Like'}
+              </button>
 
-            <button
-              onClick={handleBookmark}
-              disabled={!user}
-              className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                isBookmarked
-                  ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
-              }`}
-            >
-              🔖 {(project.bookmarks || []).length} {isBookmarked ? 'Saved' : 'Save'}
-            </button>
+              <button
+                onClick={handleRepost}
+                disabled={!user}
+                title={isReposted ? 'Click to remove repost from your profile' : 'Repost to your profile'}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                  isReposted
+                    ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300 hover:border-rose-500/50 hover:bg-rose-500/15 hover:text-rose-300'
+                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                <Repeat2 className="h-4 w-4" />
+                {(project.reposts || []).length} {isReposted ? 'Reposted' : 'Repost'}
+              </button>
+
+              <button
+                onClick={handleBookmark}
+                disabled={!user}
+                className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                  isBookmarked
+                    ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
+                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                🔖 {(project.bookmarks || []).length} {isBookmarked ? 'Saved' : 'Save'}
+              </button>
 
               {!isOwner && (project.openToResurrection || project.openToCollaboration) && (
                 <button
@@ -240,7 +270,11 @@ export const ProjectDetailPage: React.FC = () => {
 
           <h1 className="mt-5 text-3xl font-extrabold text-white sm:text-4xl">{project.title}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            Posted by <span className="font-semibold text-slate-200">{project.ownerName}</span> (@{project.ownerUsername})
+            Posted by{' '}
+            <Link to={`/u/${project.ownerUsername}`} className="font-semibold text-slate-200 hover:text-emerald-400">
+              {project.ownerName}
+            </Link>{' '}
+            (@{project.ownerUsername})
           </p>
           <p className="mt-4 text-lg text-slate-300">{project.shortDescription}</p>
 

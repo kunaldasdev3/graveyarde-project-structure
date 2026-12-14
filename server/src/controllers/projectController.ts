@@ -588,3 +588,32 @@ export function deleteProject(req: Request, res: Response): void {
 
   res.json({ success: true });
 }
+export function deleteComment(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const db = readDb();
+  const commentIndex = db.comments.findIndex((c) => c.id === req.params.commentId);
+  if (commentIndex === -1) {
+    res.status(404).json({ message: 'Comment not found.' });
+    return;
+  }
+
+  const comment = db.comments[commentIndex];
+  if (comment.authorId !== req.user.uid && req.user.role !== 'admin') {
+    res.status(403).json({ message: 'You can only delete your own comments.' });
+    return;
+  }
+
+  db.comments.splice(commentIndex, 1);
+
+  const project = db.projects.find((p) => p.id === comment.projectId);
+  if (project) {
+    project.commentsCount = db.comments.filter((c) => c.projectId === project.id).length;
+  }
+
+  writeDb(db);
+  res.json({ success: true, deletedCommentId: comment.id });
+}

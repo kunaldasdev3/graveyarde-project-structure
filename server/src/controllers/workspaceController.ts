@@ -329,7 +329,20 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   const savedProjects = db.projects.filter((p) => (p.bookmarks || []).includes(user.uid));
   const repostedProjects = db.projects.filter((p) => (p.reposts || []).includes(user.uid));
   const likedProjects = db.projects.filter((p) => (p.likes || []).includes(user.uid));
-  const userComments = db.comments.filter((c) => c.authorId === user.uid);
+
+  const userComments = db.comments
+    .filter((c) => c.authorId === user.uid)
+    .map((c) => {
+      const targetProject = db.projects.find((p) => p.id === c.projectId);
+      return {
+        ...c,
+        projectTitle: targetProject?.title || 'Deleted Project',
+        projectSlug: targetProject?.slug || '',
+        recipientUsername: targetProject?.ownerUsername || 'unknown',
+        recipientName: targetProject?.ownerName || 'Unknown Creator',
+      };
+    });
+
   const collaborations = db.proposals
     .filter((pr) => pr.applicantId === user.uid && pr.status === 'accepted')
     .map((pr) => db.projects.find((p) => p.id === pr.projectId))
