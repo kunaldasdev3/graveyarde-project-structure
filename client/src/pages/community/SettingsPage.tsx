@@ -13,6 +13,9 @@ import {
   LogOut,
   ArrowLeft,
   ChevronRight,
+  Clock,
+  UserPlus,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { apiRequest } from '../../api/http';
 import { useAuth, User } from '../../contexts/AuthContext';
@@ -47,7 +50,7 @@ const WORLD_LANGUAGES = [
 
 export const SettingsPage: React.FC = () => {
   const { section } = useParams<{ section?: string }>();
-  const { user, updateUser, logout } = useAuth();
+  const { user, accounts, switchAccount, updateUser, logout, appUsageSeconds } = useAuth();
   const navigate = useNavigate();
 
   const [profileData, setProfileData] = useState<any>(null);
@@ -184,7 +187,7 @@ export const SettingsPage: React.FC = () => {
   const menuRoutes = [
     { slug: 'account', label: 'Account, DP & Qualifications', icon: <UserCog className="h-4 w-4 text-emerald-400" /> },
     { slug: 'saved', label: 'Saved Items', icon: <Bookmark className="h-4 w-4 text-amber-400" /> },
-    { slug: 'activity', label: 'Activity Log', icon: <Activity className="h-4 w-4 text-indigo-400" /> },
+    { slug: 'activity', label: 'Activity Log & App Time', icon: <Activity className="h-4 w-4 text-indigo-400" /> },
     { slug: 'archive', label: 'Archive & Status History', icon: <Archive className="h-4 w-4 text-cyan-400" /> },
     { slug: 'themes', label: 'Themes (Light & Dark)', icon: <Sun className="h-4 w-4 text-amber-400" /> },
     { slug: 'chats', label: 'Chats (Color, Font & Size)', icon: <MessageSquare className="h-4 w-4 text-emerald-400" /> },
@@ -192,7 +195,11 @@ export const SettingsPage: React.FC = () => {
     { slug: 'language', label: 'App Language (World)', icon: <Globe className="h-4 w-4 text-indigo-400" /> },
   ];
 
-  // If no sub-route is selected (/settings), show the dedicated Settings Directory List
+  // Format total app usage into Hours & Minutes
+  const usageHours = Math.floor(appUsageSeconds / 3600);
+  const usageMinutes = Math.floor((appUsageSeconds % 3600) / 60);
+
+  // Main Settings & Activity Directory (/settings)
   if (!section) {
     return (
       <div className="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-6">
@@ -224,7 +231,7 @@ export const SettingsPage: React.FC = () => {
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/10 py-4 text-sm font-bold text-rose-400 hover:bg-rose-500 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
-              Log Out (Frees This Device Slot)
+              Log Out
             </button>
           </div>
         </div>
@@ -240,12 +247,13 @@ export const SettingsPage: React.FC = () => {
             <Link to="/settings" className="rounded-full bg-slate-900 p-2 text-slate-300 hover:text-white">
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <h1 className="text-xl font-extrabold capitalize text-white">{section} Settings</h1>
+            <h1 className="text-xl font-extrabold capitalize text-white">{section}</h1>
           </div>
           {toast && <span className="text-xs font-bold text-emerald-400">{toast}</span>}
         </div>
 
         <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+          {/* 1. ACCOUNT, DP & QUALIFICATIONS + ADD / SWITCH ACCOUNT AT BOTTOM */}
           {section === 'account' && (
             <div className="space-y-4">
               <div className="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-950 p-4">
@@ -257,7 +265,7 @@ export const SettingsPage: React.FC = () => {
                   )}
                 </div>
                 <div className="flex-1 space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">Upload Profile Photo (DP)</label>
+                  <label className="block text-xs font-semibold text-slate-300">Change Profile Photo (DP)</label>
                   <input
                     type="file"
                     accept="image/*"
@@ -332,13 +340,53 @@ export const SettingsPage: React.FC = () => {
               <button
                 onClick={() => handleSaveAll()}
                 disabled={saving}
-                className="rounded-lg bg-emerald-500 px-6 py-2.5 text-sm font-bold text-slate-950"
+                className="w-full rounded-full bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400"
               >
-                {saving ? 'Saving...' : 'Save Account'}
+                {saving ? 'Saving...' : 'Save Account Changes'}
               </button>
+
+              {/* Add Account & Switch Account Options at Bottom */}
+              <div className="mt-6 border-t border-slate-800 pt-5 space-y-3">
+                <p className="text-xs font-bold uppercase text-slate-400">Multi-Account Controls</p>
+
+                {accounts.length > 1 && (
+                  <div className="space-y-1.5">
+                    {accounts.map((acc) => (
+                      <button
+                        key={acc.user.uid}
+                        type="button"
+                        onClick={() => {
+                          switchAccount(acc.user.uid);
+                          navigate('/profile');
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-bold ${
+                          acc.user.uid === user?.uid
+                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                            : 'border-slate-800 bg-slate-950 text-slate-200'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <ArrowLeftRight className="h-3.5 w-3.5" />
+                          Switch to @{acc.user.username}
+                        </span>
+                        {acc.user.uid === user?.uid && <span>Active</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <Link
+                  to="/auth?addAccount=true"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 py-3 text-xs font-bold text-emerald-400 hover:border-emerald-500"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Add Account / Create New Account (Keep Current Logged In)
+                </Link>
+              </div>
             </div>
           )}
 
+          {/* 2. SAVED ITEMS */}
           {section === 'saved' && (
             <div className="space-y-3">
               {(profileData?.savedProjects || []).length === 0 ? (
@@ -358,8 +406,22 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 3. ACTIVITY LOG + APP-USING TIME */}
           {section === 'activity' && (
             <div className="space-y-5">
+              <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+                <div className="flex items-center gap-3">
+                  <Clock className="h-7 w-7 text-emerald-400" />
+                  <div>
+                    <p className="text-xs font-bold uppercase text-emerald-400">App-Using Time</p>
+                    <p className="text-2xl font-black text-white">
+                      {usageHours} hrs {usageMinutes} mins
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs text-slate-400">Live tracked</span>
+              </div>
+
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl bg-slate-950 p-4">
                   <p className="text-xl font-black text-emerald-400">
@@ -383,6 +445,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 4. ARCHIVE */}
           {section === 'archive' && (
             <div className="space-y-2">
               {(profileData?.profile?.statusHistory || []).length === 0 ? (
@@ -398,6 +461,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 5. THEMES */}
           {section === 'themes' && (
             <div className="grid gap-4 sm:grid-cols-2">
               <button
@@ -436,6 +500,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 6. CHATS */}
           {section === 'chats' && (
             <div className="space-y-4">
               <div>
@@ -492,6 +557,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 7. NOTIFICATIONS */}
           {section === 'notifications' && (
             <div className="space-y-3">
               {[
@@ -522,6 +588,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
+          {/* 8. LANGUAGE */}
           {section === 'language' && (
             <div className="space-y-4">
               <select

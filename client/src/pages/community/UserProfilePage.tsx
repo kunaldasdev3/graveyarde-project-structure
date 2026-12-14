@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Settings,
   Grid,
@@ -12,6 +12,8 @@ import {
   LayoutDashboard,
   UserPlus,
   UserCheck,
+  Pencil,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { apiRequest } from '../../api/http';
 import { useAuth } from '../../contexts/AuthContext';
@@ -20,12 +22,14 @@ type ProfileTab = 'feeds' | 'glimpses' | 'repos' | 'reposts';
 
 export const UserProfilePage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
-  const { user } = useAuth();
+  const { user, accounts, switchAccount } = useAuth();
+  const navigate = useNavigate();
 
   const targetUsername = username || user?.username;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ProfileTab>('feeds');
+  const [showSwitcher, setShowSwitcher] = useState(false);
 
   const loadProfile = () => {
     if (!targetUsername) {
@@ -44,9 +48,17 @@ export const UserProfilePage: React.FC = () => {
   }, [targetUsername]);
 
   const handleFollowToggle = async () => {
-    if (!user || !profile) return;
-    await apiRequest(`/workspace/users/${profile.username}/follow`, { method: 'POST' });
+    if (!user || !data?.profile) return;
+    await apiRequest(`/workspace/users/${data.profile.username}/follow`, { method: 'POST' });
     loadProfile();
+  };
+
+  const handleSwitchClick = () => {
+    if (accounts.length > 1) {
+      setShowSwitcher(!showSwitcher);
+    } else {
+      navigate('/auth?addAccount=true');
+    }
   };
 
   if (loading) {
@@ -72,14 +84,54 @@ export const UserProfilePage: React.FC = () => {
   const glimpses = submittedProjects.filter((p: any) => p.entryType === 'reel');
   const repos = submittedProjects.filter((p: any) => Boolean(p.repositoryUrl));
 
-  // Combined total of Posts + Feeds + Repos ("Works")
   const totalWorksCount = submittedProjects.length + repos.length;
 
   return (
     <div className="min-h-screen bg-slate-950 pb-16 text-slate-100">
-      {/* Top Bar with Settings Gear in Right Corner */}
-      <div className="mx-auto flex max-w-4xl items-center justify-between px-4 pt-6 sm:px-6">
-        <span className="text-sm font-bold text-slate-300">@{profile.username}</span>
+      {/* Profile Top Bar: Switch Account on Left | Teams & Settings on Right */}
+      <div className="mx-auto flex max-w-4xl items-center justify-between border-b border-slate-800/80 px-4 py-3.5 sm:px-6">
+        {isOwnProfile ? (
+          <div className="relative">
+            <button
+              onClick={handleSwitchClick}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-slate-100 hover:border-emerald-500"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 text-emerald-400" />
+              Switch Account
+            </button>
+
+            {showSwitcher && (
+              <div className="absolute left-0 z-50 mt-2 w-64 rounded-2xl border border-slate-800 bg-slate-900 p-3 shadow-2xl">
+                <p className="px-2 pb-2 text-[10px] font-bold uppercase text-slate-400">Saved Accounts</p>
+                {accounts.map((acc) => (
+                  <button
+                    key={acc.user.uid}
+                    onClick={() => {
+                      switchAccount(acc.user.uid);
+                      setShowSwitcher(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold ${
+                      acc.user.uid === user?.uid ? 'bg-emerald-500/20 text-emerald-400' : 'hover:bg-slate-800'
+                    }`}
+                  >
+                    <span>@{acc.user.username}</span>
+                    {acc.user.uid === user?.uid && <span>✓</span>}
+                  </button>
+                ))}
+                <Link
+                  to="/auth?addAccount=true"
+                  className="mt-2 block rounded-xl border border-dashed border-slate-700 py-2 text-center text-xs font-bold text-emerald-400 hover:border-emerald-500"
+                >
+                  + Add / Create Account
+                </Link>
+              </div>
+            )}
+          </div>
+        ) : (
+          <Link to="/" className="text-xs font-bold text-slate-400 hover:text-emerald-400">
+            ← Back
+          </Link>
+        )}
 
         {isOwnProfile ? (
           <div className="flex items-center gap-2">
@@ -90,9 +142,10 @@ export const UserProfilePage: React.FC = () => {
               <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400" />
               Teams
             </Link>
+            {/* Routes to /settings (Settings & Activity directory) */}
             <Link
-              to="/settings/account"
-              title="Settings"
+              to="/settings"
+              title="Settings & Activity"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-200 transition hover:border-emerald-500"
             >
               <Settings className="h-4 w-4" />
@@ -116,7 +169,7 @@ export const UserProfilePage: React.FC = () => {
       </div>
 
       <div className="mx-auto mt-6 max-w-4xl px-4 sm:px-6">
-        {/* DP + Combined Works (Posts+Feeds+Repos), Followers, Following */}
+        {/* DP + Stats */}
         <div className="flex items-center gap-5 sm:gap-10">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-500 bg-slate-800 text-2xl font-black text-emerald-400 sm:h-28 sm:w-28 sm:text-4xl">
             {profile.avatarUrl ? (
@@ -142,10 +195,21 @@ export const UserProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Bio, Education, Qualifications & Skills */}
-        <div className="mt-5 space-y-2">
+        {/* Full Name + Pencil Button + Live Status | Username Below Name | Bio Below Username */}
+        <div className="mt-5 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-extrabold text-white sm:text-xl">{profile.fullName}</h1>
+
+            {isOwnProfile && (
+              <Link
+                to="/settings/account"
+                title="Edit Account, DP & Qualifications"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-300 transition hover:border-emerald-500 hover:text-emerald-400"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Link>
+            )}
+
             {profile.statusText && (
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                 • {profile.statusText}
@@ -153,11 +217,16 @@ export const UserProfilePage: React.FC = () => {
             )}
           </div>
 
+          {/* Username written below Full Name and above Bio */}
+          <p className="text-xs font-semibold text-slate-400">@{profile.username}</p>
+
           {profile.bio && (
-            <p className="max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-200">{profile.bio}</p>
+            <p className="max-w-2xl whitespace-pre-line pt-1 text-sm leading-relaxed text-slate-200">
+              {profile.bio}
+            </p>
           )}
 
-          <div className="flex flex-wrap gap-4 pt-1 text-xs text-slate-300">
+          <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-300">
             {profile.education && (
               <span className="flex items-center gap-1.5">
                 <GraduationCap className="h-4 w-4 text-emerald-400" />
@@ -192,108 +261,123 @@ export const UserProfilePage: React.FC = () => {
           )}
         </div>
 
-        {/* 4 Tabs: Feeds | Glimpses | Repos | Reposts */}
-        <div className="mt-8 grid grid-cols-4 border-t border-slate-800 text-[11px] font-bold uppercase tracking-wider sm:text-xs">
+        {/* Icon-Only Tabs (No text labels) */}
+        <div className="mt-8 grid grid-cols-4 border-t border-slate-800">
           <button
             onClick={() => setActiveTab('feeds')}
-            className={`flex items-center justify-center gap-1.5 border-t-2 py-3.5 transition ${
+            aria-label="Feeds"
+            className={`flex items-center justify-center border-t-2 py-3.5 transition ${
               activeTab === 'feeds' ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400'
             }`}
           >
-            <Grid className="h-4 w-4" />
-            Feeds ({feeds.length})
+            <Grid className="h-5 w-5" />
           </button>
 
           <button
             onClick={() => setActiveTab('glimpses')}
-            className={`flex items-center justify-center gap-1.5 border-t-2 py-3.5 transition ${
+            aria-label="Glimpses"
+            className={`flex items-center justify-center border-t-2 py-3.5 transition ${
               activeTab === 'glimpses' ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400'
             }`}
           >
-            <Film className="h-4 w-4" />
-            Glimpses ({glimpses.length})
+            <Film className="h-5 w-5" />
           </button>
 
           <button
             onClick={() => setActiveTab('repos')}
-            className={`flex items-center justify-center gap-1.5 border-t-2 py-3.5 transition ${
+            aria-label="Repos"
+            className={`flex items-center justify-center border-t-2 py-3.5 transition ${
               activeTab === 'repos' ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400'
             }`}
           >
-            <GitBranch className="h-4 w-4" />
-            Repos ({repos.length})
+            <GitBranch className="h-5 w-5" />
           </button>
 
           <button
             onClick={() => setActiveTab('reposts')}
-            className={`flex items-center justify-center gap-1.5 border-t-2 py-3.5 transition ${
+            aria-label="Reposts"
+            className={`flex items-center justify-center border-t-2 py-3.5 transition ${
               activeTab === 'reposts' ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400'
             }`}
           >
-            <Repeat2 className="h-4 w-4" />
-            Reposts ({repostedProjects.length})
+            <Repeat2 className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Tab Contents */}
+        {/* Tab 1: Feeds */}
         {activeTab === 'feeds' && (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {feeds.map((p: any) => (
-              <Link
-                key={p.id}
-                to={`/projects/${p.slug}`}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 hover:border-emerald-500/50"
-              >
-                <span className="text-xs uppercase text-emerald-400">{p.category}</span>
-                <h3 className="mt-1 text-base font-bold text-white">{p.title}</h3>
-                <p className="mt-1 line-clamp-2 text-xs text-slate-400">{p.shortDescription}</p>
-              </Link>
-            ))}
+            {feeds.length === 0 ? (
+              <p className="col-span-2 py-12 text-center text-sm text-slate-500">No items yet.</p>
+            ) : (
+              feeds.map((p: any) => (
+                <Link
+                  key={p.id}
+                  to={`/projects/${p.slug}`}
+                  className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 hover:border-emerald-500/50"
+                >
+                  <span className="text-xs uppercase text-emerald-400">{p.category}</span>
+                  <h3 className="mt-1 text-base font-bold text-white">{p.title}</h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-400">{p.shortDescription}</p>
+                </Link>
+              ))
+            )}
           </div>
         )}
 
+        {/* Tab 2: Glimpses */}
         {activeTab === 'glimpses' && (
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {glimpses.map((g: any) => (
-              <Link
-                key={g.id}
-                to={`/projects/${g.slug}`}
-                className="rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-indigo-500/50"
-              >
-                <h3 className="font-bold text-white">{g.title}</h3>
-                <p className="mt-1 line-clamp-3 text-xs text-slate-400">{g.shortDescription}</p>
-              </Link>
-            ))}
+            {glimpses.length === 0 ? (
+              <p className="col-span-3 py-12 text-center text-sm text-slate-500">No clips yet.</p>
+            ) : (
+              glimpses.map((g: any) => (
+                <Link
+                  key={g.id}
+                  to={`/projects/${g.slug}`}
+                  className="rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-indigo-500/50"
+                >
+                  <h3 className="font-bold text-white">{g.title}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs text-slate-400">{g.shortDescription}</p>
+                </Link>
+              ))
+            )}
           </div>
         )}
 
+        {/* Tab 3: Repos */}
         {activeTab === 'repos' && (
           <div className="mt-4 space-y-3">
-            {repos.map((repo: any) => (
-              <div
-                key={repo.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
-              >
-                <Link to={`/projects/${repo.slug}`} className="font-bold text-white hover:text-emerald-400">
-                  {repo.title}
-                </Link>
-                <a
-                  href={repo.repositoryUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-bold text-emerald-400 hover:underline"
+            {repos.length === 0 ? (
+              <p className="py-12 text-center text-sm text-slate-500">No repositories linked yet.</p>
+            ) : (
+              repos.map((repo: any) => (
+                <div
+                  key={repo.id}
+                  className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
                 >
-                  Open Repo ↗
-                </a>
-              </div>
-            ))}
+                  <Link to={`/projects/${repo.slug}`} className="font-bold text-white hover:text-emerald-400">
+                    {repo.title}
+                  </Link>
+                  <a
+                    href={repo.repositoryUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-bold text-emerald-400 hover:underline"
+                  >
+                    Open ↗
+                  </a>
+                </div>
+              ))
+            )}
           </div>
         )}
 
+        {/* Tab 4: Reposts */}
         {activeTab === 'reposts' && (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {repostedProjects.length === 0 ? (
-              <p className="col-span-2 py-12 text-center text-sm text-slate-500">No reposted projects yet.</p>
+              <p className="col-span-2 py-12 text-center text-sm text-slate-500">No reposted archives yet.</p>
             ) : (
               repostedProjects.map((rp: any) => (
                 <Link

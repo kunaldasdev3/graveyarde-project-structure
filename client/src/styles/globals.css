@@ -6,29 +6,20 @@
   0%, 100% {
     opacity: 1;
     transform: scale(1);
-    box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
   }
   50% {
     opacity: 0.25;
-    transform: scale(0.82);
-    box-shadow: 0 0 2px rgba(52, 211, 153, 0.2);
+    transform: scale(0.85);
+    box-shadow: 0 0 2px rgba(16, 185, 129, 0.2);
   }
 }
 
 .graveyarde-dot-blink {
-  animation: pulseBlink 1.3s infinite ease-in-out;
+  animation: pulseBlink 2.6s infinite ease-in-out;
 }
 
-/* Hide side scrollbar while user is actively scrolling */
-html.is-scrolling::-webkit-scrollbar {
-  width: 0px;
-  background: transparent;
-}
-html.is-scrolling {
-  scrollbar-width: none;
-}
-
-/* COMPLETE HIGH-CONTRAST LIGHT THEME */
+/* COMPLETE HIGH-CONTRAST LIGHT THEME (INCLUDING HERO, TOP BAR & BOTTOM PILL DOCK) */
 html.light-theme,
 html.light-theme body,
 html.light-theme .bg-slate-950,
@@ -37,12 +28,14 @@ html.light-theme .bg-slate-950\/90,
 html.light-theme .bg-slate-950\/70,
 html.light-theme .bg-slate-950\/60,
 html.light-theme .bg-slate-950\/40 {
-  background-color: #f1f5f9 !important;
+  background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
 html.light-theme .bg-slate-900,
+html.light-theme .bg-slate-900\/95,
 html.light-theme .bg-slate-900\/90,
+html.light-theme .bg-slate-900\/85,
 html.light-theme .bg-slate-900\/80,
 html.light-theme .bg-slate-900\/70,
 html.light-theme .bg-slate-900\/60,
@@ -53,12 +46,23 @@ html.light-theme .bg-slate-800 {
   color: #0f172a !important;
 }
 
-html.light-theme .from-slate-900,
-html.light-theme .via-slate-950,
-html.light-theme .to-slate-950 {
-  --tw-gradient-from: #e2e8f0 !important;
-  --tw-gradient-via: #f8fafc !important;
-  --tw-gradient-to: #f1f5f9 !important;
+/* Fix Hero Gradient in Light Mode ("NOTHING HAS TO STAY BURIED.") */
+html.light-theme section.bg-gradient-to-b {
+  background-image: linear-gradient(to bottom, #e2e8f0, #f8fafc, #f8fafc) !important;
+  background-color: #f8fafc !important;
+}
+
+/* Fix Floating Bottom Pill Nav & Hover States in Light Mode */
+html.light-theme nav[aria-label="Floating Bottom Dock"] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+}
+
+html.light-theme nav[aria-label="Floating Bottom Dock"] a:hover,
+html.light-theme .hover\:bg-slate-800:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
 }
 
 html.light-theme .text-white,
@@ -91,8 +95,4 @@ html.light-theme select {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #94a3b8 !important;
-}
-
-html.light-theme svg {
-  color: inherit;
 }

@@ -12,17 +12,17 @@ export interface ProjectItem {
   title: string;
   shortDescription: string;
   category: string;
-  tags: string[];
+  tags?: string[];
   status: string;
   mediaUrl?: string;
   mediaKind?: 'image' | 'video';
   seekingFunding?: boolean;
-  openToResurrection: boolean;
-  openToCollaboration: boolean;
-  neededRoles: string[];
-  likes: string[];
-  reposts: string[];
-  commentsCount: number;
+  openToResurrection?: boolean;
+  openToCollaboration?: boolean;
+  neededRoles?: string[];
+  likes?: string[];
+  reposts?: string[];
+  commentsCount?: number;
 }
 
 const STATUS_BADGES: Record<string, { label: string; color: string }> = {
@@ -41,20 +41,26 @@ export const HomePage: React.FC = () => {
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [fetchError, setFetchError] = useState<string>('');
 
   const fetchFeed = () => {
     setLoading(true);
+    setFetchError('');
     const params = new URLSearchParams();
     if (filter !== 'all') params.set('status', filter);
     if (category !== 'all') params.set('category', category);
     if (search.trim()) params.set('q', search.trim());
 
-    apiRequest<{ projects: ProjectItem[]; matchedUsers: any[] }>(`/projects?${params.toString()}`)
+    apiRequest<{ projects?: ProjectItem[]; matchedUsers?: any[] }>(`/projects?${params.toString()}`)
       .then((res) => {
-        setProjects(res.projects);
-        setMatchedUsers(res.matchedUsers || []);
+        setProjects(Array.isArray(res?.projects) ? res.projects : []);
+        setMatchedUsers(Array.isArray(res?.matchedUsers) ? res.matchedUsers : []);
       })
-      .catch(console.error)
+      .catch((err: any) => {
+        setProjects([]);
+        setMatchedUsers([]);
+        setFetchError(err.message || 'Could not load projects from server.');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -64,14 +70,28 @@ export const HomePage: React.FC = () => {
 
   const handleLike = async (projectId: string) => {
     if (!user) return alert('Sign in to like.');
-    const res = await apiRequest<{ likes: string[] }>(`/projects/${projectId}/like`, { method: 'POST' });
-    setProjects(projects.map((p) => (p.id === projectId ? { ...p, likes: res.likes } : p)));
+    try {
+      const res = await apiRequest<{ likes?: string[] }>(`/projects/${projectId}/like`, { method: 'POST' });
+      setProjects((prev) =>
+        prev.map((p) => (p.id === projectId ? { ...p, likes: Array.isArray(res?.likes) ? res.likes : [] } : p))
+      );
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
 
   const handleRepost = async (projectId: string) => {
     if (!user) return alert('Sign in to repost.');
-    const res = await apiRequest<{ reposts: string[] }>(`/projects/${projectId}/repost`, { method: 'POST' });
-    setProjects(projects.map((p) => (p.id === projectId ? { ...p, reposts: res.reposts } : p)));
+    try {
+      const res = await apiRequest<{ reposts?: string[] }>(`/projects/${projectId}/repost`, { method: 'POST' });
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId ? { ...p, reposts: Array.isArray(res?.reposts) ? res.reposts : [] } : p
+        )
+      );
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
 
   const handleShare = (slug: string, title: string) => {
@@ -79,6 +99,9 @@ export const HomePage: React.FC = () => {
     navigator.clipboard?.writeText(url);
     alert(`Share link copied for "${title}":\n${url}`);
   };
+
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const safeMatchedUsers = Array.isArray(matchedUsers) ? matchedUsers : [];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -162,21 +185,21 @@ export const HomePage: React.FC = () => {
         </div>
 
         {/* Matched Creator Profiles when searching */}
-        {matchedUsers.length > 0 && (
+        {safeMatchedUsers.length > 0 && (
           <div className="mt-6">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Matching Innovators</h3>
             <div className="mt-2.5 flex gap-3 overflow-x-auto pb-2">
-              {matchedUsers.map((u) => (
+              {safeMatchedUsers.map((u) => (
                 <Link
                   key={u.uid}
                   to={`/u/${u.username}`}
                   className="flex shrink-0 items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3 hover:border-emerald-500"
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20 font-bold text-emerald-400">
-                    {u.fullName.charAt(0).toUpperCase()}
+                    {(u.fullName || u.username || '?').charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white">{u.fullName}</p>
+                    <p className="text-sm font-bold text-white">{u.fullName || u.username}</p>
                     <p className="text-xs text-slate-400">@{u.username}</p>
                   </div>
                   <UserCheck className="h-4 w-4 text-emerald-400" />
@@ -189,7 +212,17 @@ export const HomePage: React.FC = () => {
         {/* Projects & Ideas Grid */}
         {loading ? (
           <div className="py-20 text-center text-slate-400">Loading archive...</div>
-        ) : projects.length === 0 ? (
+        ) : fetchError ? (
+          <div className="mt-10 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-8 text-center">
+            <p className="text-sm font-semibold text-rose-300">{fetchError}</p>
+            <button
+              onClick={fetchFeed}
+              className="mt-4 rounded-full bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950"
+            >
+              Retry Connection
+            </button>
+          </div>
+        ) : safeProjects.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-slate-800 p-12 text-center">
             <p className="text-lg font-medium text-slate-300">No entries match your search yet.</p>
             <Link to="/submit" className="mt-4 inline-block text-emerald-400 hover:underline">
@@ -198,13 +231,15 @@ export const HomePage: React.FC = () => {
           </div>
         ) : (
           <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {projects.map((project) => {
+            {safeProjects.map((project) => {
               const badge = STATUS_BADGES[project.status] || {
-                label: project.status.toUpperCase(),
+                label: (project.status || 'PROJECT').toUpperCase(),
                 color: 'bg-slate-800 text-slate-300 border-slate-700',
               };
-              const isLiked = user ? project.likes.includes(user.uid) : false;
-              const isReposted = user ? (project.reposts || []).includes(user.uid) : false;
+              const likesList = Array.isArray(project.likes) ? project.likes : [];
+              const repostsList = Array.isArray(project.reposts) ? project.reposts : [];
+              const isLiked = user ? likesList.includes(user.uid) : false;
+              const isReposted = user ? repostsList.includes(user.uid) : false;
 
               return (
                 <div
@@ -267,7 +302,7 @@ export const HomePage: React.FC = () => {
                         }`}
                       >
                         <Heart className="h-4 w-4" />
-                        {project.likes.length}
+                        {likesList.length}
                       </button>
 
                       <Link
@@ -275,7 +310,7 @@ export const HomePage: React.FC = () => {
                         className="flex items-center gap-1 text-slate-400 hover:text-white"
                       >
                         <MessageCircle className="h-4 w-4" />
-                        {project.commentsCount}
+                        {project.commentsCount ?? 0}
                       </Link>
 
                       <button
@@ -285,7 +320,7 @@ export const HomePage: React.FC = () => {
                         }`}
                       >
                         <Repeat2 className="h-4 w-4" />
-                        {(project.reposts || []).length}
+                        {repostsList.length}
                       </button>
 
                       <button

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,8 +15,6 @@ import {
 import { apiRequest } from '../../api/http';
 import { useAuth } from '../../contexts/AuthContext';
 import { encryptE2EEMessage, decryptE2EEMessage } from '../../utils/e2eeCrypto';
-/*import { defineConfig}from 'vite'
-import react from '@vitejs/plugin-react';*/
 
 const GROUP_NAME_COLORS = [
   'text-amber-400',
@@ -27,14 +25,6 @@ const GROUP_NAME_COLORS = [
   'text-lime-400',
   'text-orange-400',
 ];
-/*export default defineConfig({
-  plugins: [react()],
-  server: {
-    host: true,
-    port: 5173,
-  },
-});*/
-
 
 function getColorForUser(uid: string): string {
   let hash = 0;
@@ -55,14 +45,13 @@ export const ChatRoomPage: React.FC = () => {
   const [showSettingsDrawer, setShowSettingsDrawer] = useState(false);
   const [newMemberUsername, setNewMemberUsername] = useState('');
   const [callBanner, setCallBanner] = useState('');
-  const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const chatPrefs = JSON.parse(
     localStorage.getItem('graveyarde_chat_prefs') ||
       '{"chatColor":"emerald","chatFont":"sans","chatFontSize":"base"}'
   );
 
-  const loadRoom = async (scrollToBottom = false) => {
+  const loadRoom = async () => {
     if (!roomId) return;
     try {
       const res = await apiRequest<{ room: any; messages: any[]; members: any[] }>(
@@ -81,11 +70,8 @@ export const ChatRoomPage: React.FC = () => {
         })
       );
       setMessages(decrypted);
-      if (scrollToBottom) {
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-      }
     } catch (err: any) {
-      console.error(err.message);
+      alert(err.message);
     }
   };
 
@@ -120,7 +106,6 @@ export const ChatRoomPage: React.FC = () => {
         createdAt: new Date().toISOString(),
       },
     ]);
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
 
     try {
       const encrypted = await encryptE2EEMessage(rawText, room.e2eeRoomKey);
@@ -128,7 +113,7 @@ export const ChatRoomPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify(encrypted),
       });
-      loadRoom(true);
+      loadRoom();
     } catch (err: any) {
       alert(err.message);
     }
@@ -137,7 +122,7 @@ export const ChatRoomPage: React.FC = () => {
   const handleDeleteMessage = async (messageId: string) => {
     if (!window.confirm('Delete this message?')) return;
     await apiRequest(`/chat/messages/${messageId}`, { method: 'DELETE' });
-    loadRoom(false);
+    loadRoom();
   };
 
   const handleAdminUpdate = async (payload: any) => {
@@ -147,7 +132,7 @@ export const ChatRoomPage: React.FC = () => {
       body: JSON.stringify(payload),
     });
     setNewMemberUsername('');
-    loadRoom(false);
+    loadRoom();
   };
 
   if (!room) {
@@ -168,7 +153,7 @@ export const ChatRoomPage: React.FC = () => {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col bg-slate-950 text-slate-100">
-      {/* Top Chat Header */}
+      {/* Top Chat Header: Profile on Left; Call, Video Call & Settings on Right */}
       <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-4 py-3">
         <div className="flex items-center gap-3">
           <Link to="/messages" className="rounded-full p-1.5 text-slate-300 hover:bg-slate-800">
@@ -188,6 +173,7 @@ export const ChatRoomPage: React.FC = () => {
           </Link>
         </div>
 
+        {/* Right Corner: Call, Video Call, Settings */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCallBanner(`Encrypted Voice Call ringing ${room.name}...`)}
@@ -213,6 +199,7 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Active Call Toast */}
       {callBanner && (
         <div className="flex items-center justify-between bg-emerald-600 px-4 py-2 text-xs font-bold text-white">
           <span>📞 {callBanner}</span>
@@ -222,6 +209,7 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       )}
 
+      {/* Group Settings Drawer */}
       {showSettingsDrawer && (
         <div className="border-b border-slate-800 bg-slate-900 p-4 text-xs">
           <p className="font-bold text-emerald-400">
@@ -256,66 +244,101 @@ export const ChatRoomPage: React.FC = () => {
         </div>
       )}
 
-      {/* Messages List */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
+      {/* 50-50 Divided Full-Screen Text Area: Right 50% = My Messages | Left 50% = Opponent / Group Messages */}
+      <div className="relative flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-6">
         {messages.map((m) => {
           const isMine = m.senderId === user?.uid;
           const senderColor = getColorForUser(m.senderId);
 
           return (
-            <div key={m.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-              <div
-                className={`group relative max-w-[78%] rounded-2xl px-3.5 py-2 shadow ${
-                  isMine ? bubbleBg[chatPrefs.chatColor] || bubbleBg.emerald : 'bg-slate-900 text-slate-100'
-                }`}
-              >
-                {!isDirect && !isMine && (
-                  <p className={`mb-0.5 text-[11px] font-bold ${senderColor}`}>
-                    ~ {m.senderName} (@{m.senderUsername})
-                  </p>
-                )}
+            <div key={m.id} className="grid w-full grid-cols-2 gap-2">
+              {/* Left 50% Half: Opponent / Group Members */}
+              <div className="flex flex-col items-start justify-start">
+                {!isMine && (
+                  <div className="max-w-full rounded-2xl rounded-tl-sm bg-slate-900 px-3.5 py-2 text-slate-100 shadow">
+                    {!isDirect && (
+                      <p className={`mb-0.5 text-[11px] font-bold ${senderColor}`}>
+                        ~ {m.senderName} (@{m.senderUsername})
+                      </p>
+                    )}
 
-                {m.deleted ? (
-                  <p className="flex items-center gap-1.5 text-xs italic opacity-75">
-                    <Ban className="h-3.5 w-3.5" />
-                    This message was deleted
-                  </p>
-                ) : (
-                  <p className="text-sm leading-snug">{m.text}</p>
-                )}
+                    {m.deleted ? (
+                      <p className="flex items-center gap-1.5 text-xs italic opacity-75">
+                        <Ban className="h-3.5 w-3.5" />
+                        This message was deleted
+                      </p>
+                    ) : (
+                      <p className="break-words text-sm leading-snug">{m.text}</p>
+                    )}
 
-                <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] opacity-85">
-                  <span>
-                    {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-
-                  {isMine && !m.deleted && (
-                    <>
-                      {m.deliveryStatus === 'sent' && <Check className="h-3.5 w-3.5 text-slate-200" />}
-                      {m.deliveryStatus === 'delivered' && (
-                        <CheckCheck className="h-3.5 w-3.5 text-slate-200" />
+                    <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-75">
+                      <span>
+                        {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      {isAdmin && !m.deleted && (
+                        <button
+                          onClick={() => handleDeleteMessage(m.id)}
+                          title="Delete message"
+                          className="ml-1 opacity-60 hover:opacity-100"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
                       )}
-                      {m.deliveryStatus === 'read' && (
-                        <CheckCheck className="h-3.5 w-3.5 text-amber-300" />
-                      )}
-                    </>
-                  )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                  {(isMine || isAdmin) && !m.deleted && (
-                    <button
-                      onClick={() => handleDeleteMessage(m.id)}
-                      title="Delete message"
-                      className="ml-1 opacity-60 hover:opacity-100"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+              {/* Right 50% Half: My Sent Messages */}
+              <div className="flex flex-col items-end justify-end">
+                {isMine && (
+                  <div
+                    className={`max-w-full rounded-2xl rounded-tr-sm px-3.5 py-2 shadow ${
+                      bubbleBg[chatPrefs.chatColor] || bubbleBg.emerald
+                    }`}
+                  >
+                    {m.deleted ? (
+                      <p className="flex items-center gap-1.5 text-xs italic opacity-75">
+                        <Ban className="h-3.5 w-3.5" />
+                        This message was deleted
+                      </p>
+                    ) : (
+                      <p className="break-words text-sm leading-snug">{m.text}</p>
+                    )}
+
+                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] opacity-90">
+                      <span>
+                        {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+
+                      {!m.deleted && (
+                        <>
+                          {m.deliveryStatus === 'sent' && <Check className="h-3.5 w-3.5 text-slate-200" />}
+                          {m.deliveryStatus === 'delivered' && (
+                            <CheckCheck className="h-3.5 w-3.5 text-slate-200" />
+                          )}
+                          {m.deliveryStatus === 'read' && (
+                            <CheckCheck className="h-3.5 w-3.5 text-amber-300" />
+                          )}
+                        </>
+                      )}
+
+                      {!m.deleted && (
+                        <button
+                          onClick={() => handleDeleteMessage(m.id)}
+                          title="Delete message"
+                          className="ml-1 opacity-70 hover:opacity-100"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           );
         })}
-        <div ref={bottomRef} />
       </div>
 
       {/* Bottom Message Input */}

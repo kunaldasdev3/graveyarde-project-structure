@@ -42,7 +42,7 @@ export function getWorkspace(req: Request, res: Response): void {
     return;
   }
 
-  const { projectId } = req.params;
+  const projectId = String(req.params.projectId);
   const access = getMemberAccess(projectId, req.user.uid);
   if (!access.allowed) {
     res.status(403).json({ message: 'Private Team Room: Only approved project team members can enter.' });
@@ -98,7 +98,7 @@ export function postWorkspaceMessage(req: Request, res: Response): void {
     return;
   }
 
-  const { projectId } = req.params;
+  const projectId = String(req.params.projectId);
   const access = getMemberAccess(projectId, req.user.uid);
 
   if (!access.allowed) {
@@ -144,7 +144,7 @@ export function updateGroupChatSettings(req: Request, res: Response): void {
     return;
   }
 
-  const { projectId } = req.params;
+  const projectId = String(req.params.projectId);
   const db = readDb();
   const project = db.projects.find((p) => p.id === projectId);
 
@@ -194,7 +194,7 @@ export function addMilestone(req: Request, res: Response): void {
     return;
   }
 
-  const { projectId } = req.params;
+  const projectId = String(req.params.projectId);
   if (!getMemberAccess(projectId, req.user.uid).allowed) {
     res.status(403).json({ message: 'Access denied.' });
     return;
@@ -227,7 +227,8 @@ export function toggleMilestone(req: Request, res: Response): void {
     return;
   }
 
-  const { projectId, milestoneId } = req.params;
+  const projectId = String(req.params.projectId);
+  const milestoneId = String(req.params.milestoneId);
   if (!getMemberAccess(projectId, req.user.uid).allowed) {
     res.status(403).json({ message: 'Access denied.' });
     return;
@@ -294,7 +295,7 @@ export function updateMyProfile(req: Request, res: Response): void {
   if (preferences && typeof preferences === 'object') {
     user.preferences = {
       theme: preferences.theme || user.preferences?.theme || 'dark',
-      language: preferences.language || user.preferences?.language || 'English',
+      language: preferences.language || user.preferences?.language || 'English (US)',
       chatColor: preferences.chatColor || user.preferences?.chatColor || 'emerald',
       chatFont: preferences.chatFont || user.preferences?.chatFont || 'sans',
       chatFontSize: preferences.chatFontSize || user.preferences?.chatFontSize || 'base',
@@ -316,8 +317,7 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   const username = String(req.params.username).toLowerCase();
   const db = readDb();
   const user = db.users.find((u) => u.username === username);
-  const repostedProjects = db.projects.filter((p) => (p.reposts || []).includes(user.uid));
-  // Include in res.json({ ..., repostedProjects, followers: user.followers, following: user.following })
+
   if (!user) {
     res.status(404).json({ message: 'User profile not found.' });
     return;
@@ -327,6 +327,7 @@ export function getPublicUserProfile(req: Request, res: Response): void {
   const submittedProjects = allUserProjects.filter((p) => !p.archived);
   const archivedProjects = allUserProjects.filter((p) => Boolean(p.archived));
   const savedProjects = db.projects.filter((p) => (p.bookmarks || []).includes(user.uid));
+  const repostedProjects = db.projects.filter((p) => (p.reposts || []).includes(user.uid));
   const likedProjects = db.projects.filter((p) => (p.likes || []).includes(user.uid));
   const userComments = db.comments.filter((c) => c.authorId === user.uid);
   const collaborations = db.proposals
@@ -351,7 +352,7 @@ export function getPublicUserProfile(req: Request, res: Response): void {
       skills: user.skills,
       preferences: user.preferences || {
         theme: 'dark',
-        language: 'English',
+        language: 'English (US)',
         chatColor: 'emerald',
         chatFont: 'sans',
         chatFontSize: 'base',
@@ -362,9 +363,12 @@ export function getPublicUserProfile(req: Request, res: Response): void {
     submittedProjects,
     archivedProjects,
     savedProjects,
+    repostedProjects,
     likedProjects,
     userComments,
     collaborations,
+    followers: user.followers || [],
+    following: user.following || [],
   });
 }
 
