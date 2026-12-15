@@ -9,9 +9,10 @@ import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { TeamWorkspacePage } from '../pages/projects/TeamWorkspacePage';
 import { UserProfilePage } from '../pages/community/UserProfilePage';
 import { NotificationsPage } from '../pages/community/NotificationsPage';
-import { MessagesPage } from '../pages/messages/MessagesPage';
+import { MessagesInboxPage } from '../pages/messages/MessagesInboxPage';
+import { ChatConversationPage } from '../pages/messages/ChatConversationPage';
+import { ChatInfoPage } from '../pages/messages/ChatInfoPage';
 import { CreateGroupPage } from '../pages/messages/CreateGroupPage';
-import { ChatRoomPage } from '../pages/messages/ChatRoomPage';
 import { SettingsHomePage } from '../pages/settings/SettingsHomePage';
 import { AccountSettingsPage } from '../pages/settings/AccountSettingsPage';
 import { SavedItemsPage } from '../pages/settings/SavedItemsPage';
@@ -38,9 +39,12 @@ export const AppRouter: React.FC = () => {
             <Route path="/profile" element={<UserProfilePage />} />
             <Route path="/u/:username" element={<UserProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/messages" element={<MessagesPage />} />
+
+            {/* Modular Messages Routes */}
+            <Route path="/messages" element={<MessagesInboxPage />} />
             <Route path="/messages/new-group" element={<CreateGroupPage />} />
-            <Route path="/messages/room/:roomId" element={<ChatRoomPage />} />
+            <Route path="/messages/room/:roomId" element={<ChatConversationPage />} />
+            <Route path="/messages/room/:roomId/info" element={<ChatInfoPage />} />
 
             {/* Dedicated Modular Settings Routes */}
             <Route path="/settings" element={<SettingsHomePage />} />

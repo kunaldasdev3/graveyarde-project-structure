@@ -9,7 +9,7 @@ function seedPublicLobby(): void {
   db.chatRooms.unshift({
     id: 'public-global-lobby',
     type: 'public_group',
-    name: 'GRAVEYARDE Innovators Lounge (Public)',
+    name: 'GRAVEYARDE Innovators Lounge',
     description: 'Open community chat for pitching ideas, science practicals, funding, and finding teammates.',
     adminId: 'system-seed',
     memberIds: [],
@@ -31,16 +31,24 @@ export function listMyChatRooms(req: Request, res: Response): void {
   seedPublicLobby();
   const db = readDb();
   const uid = req.user.uid;
-  const currentUser = db.users.find((u) => u.uid === uid);
 
-  const rooms = db.chatRooms.filter(
-    (r) => r.type === 'public_group' || r.memberIds.includes(uid) || r.adminId === uid
-  );
-
-  const connectedIds = new Set<string>([
-    ...(currentUser?.followers || []),
-    ...(currentUser?.following || []),
-  ]);
+  const rooms = db.chatRooms
+    .filter((r) => r.type === 'public_group' || r.memberIds.includes(uid) || r.adminId === uid)
+    .map((r) => {
+      if (r.type === 'direct') {
+        const otherId = r.memberIds.find((id) => id !== uid);
+        const otherUser = db.users.find((u) => u.uid === otherId);
+        if (otherUser) {
+          return {
+            ...r,
+            name: otherUser.fullName,
+            description: `@${otherUser.username}`,
+            otherAvatar: otherUser.avatarUrl || '',
+          };
+        }
+      }
+      return r;
+    });
 
   const allOtherUsers = db.users
     .filter((u) => u.uid !== uid)
@@ -50,7 +58,6 @@ export function listMyChatRooms(req: Request, res: Response): void {
       fullName: u.fullName,
       avatarUrl: u.avatarUrl || '',
       statusText: u.statusText || 'Available',
-      isFollowerOrFollowing: connectedIds.has(u.uid),
     }));
 
   res.json({ rooms, users: allOtherUsers });
@@ -66,7 +73,6 @@ export function createChatRoom(req: Request, res: Response): void {
   const db = readDb();
   const creatorId = req.user.uid;
 
-  // 1. Direct 1-on-1 Chat (opened when clicking any follower/following/user)
   if (type === 'direct') {
     if (!targetUserId) {
       res.status(400).json({ message: 'Target user is required.' });
@@ -109,16 +115,13 @@ export function createChatRoom(req: Request, res: Response): void {
     return;
   }
 
-  // Group Creation (Public or Private Team)
   const rawNames: string[] = Array.isArray(initialMemberUsernames) ? initialMemberUsernames : [];
   const resolvedMemberIds = new Set<string>([creatorId]);
 
   for (const uname of rawNames) {
     const clean = String(uname).trim().replace(/^@/, '').toLowerCase();
     const found = db.users.find((u) => u.username === clean);
-    if (found) {
-      resolvedMemberIds.add(found.uid);
-    }
+    if (found) resolvedMemberIds.add(found.uid);
   }
 
   if (type === 'private_team') {
@@ -128,8 +131,7 @@ export function createChatRoom(req: Request, res: Response): void {
     }
     if (resolvedMemberIds.size < 3 || resolvedMemberIds.size > 5) {
       res.status(400).json({
-        message:
-          'Private Project Groups require 3 to 5 initial members (including you) at creation. Once created, you can add unlimited members.',
+        message: 'Private Project Groups require 3 to 5 initial members (including you) at creation.',
       });
       return;
     }
@@ -170,7 +172,7 @@ export function joinRoomByInviteCode(req: Request, res: Response): void {
   const room = db.chatRooms.find((r) => r.inviteCode === code);
 
   if (!room) {
-    res.status(404).json({ message: 'Invalid invite link or code.' });
+    res.status(404).json({ message: 'Invalid invite code.' });
     return;
   }
 
@@ -197,11 +199,10 @@ export function getRoomMessages(req: Request, res: Response): void {
 
   const uid = req.user.uid;
   if (room.type !== 'public_group' && !room.memberIds.includes(uid) && room.adminId !== uid) {
-    res.status(403).json({ message: 'E2EE Private Room: Access denied to non-members.' });
+    res.status(403).json({ message: 'Private Room: Access denied to non-members.' });
     return;
   }
 
-  // Mark messages sent by others as 'read' when opened by recipient
   let updated = false;
   db.chatMessages.forEach((m) => {
     if (m.roomId === room.id && m.senderId !== uid) {
@@ -215,7 +216,11 @@ export function getRoomMessages(req: Request, res: Response): void {
   });
   if (updated) writeDb(db);
 
-  const messages = db.chatMessages.filter((m) => m.roomId === room.id);
+  // Filter out messages deleted for this specific user ("Delete for me")
+  const messages = db.chatMessages.filter(
+    (m: any) => m.roomId === room.id && !(m.hiddenFor || []).includes(uid)
+  );
+
   const members = db.users
     .filter((u) => room.memberIds.includes(u.uid))
     .map((u) => ({
@@ -227,14 +232,14 @@ export function getRoomMessages(req: Request, res: Response): void {
       isMuted: room.mutedMemberIds.includes(u.uid),
     }));
 
-  // For direct chats, resolve the other participant's name & avatar dynamically
-  let displayRoom = { ...room };
+  let displayRoom: any = { ...room };
   if (room.type === 'direct') {
     const otherId = room.memberIds.find((id) => id !== uid);
     const otherUser = db.users.find((u) => u.uid === otherId);
     if (otherUser) {
       displayRoom.name = otherUser.fullName;
       displayRoom.description = `@${otherUser.username}`;
+      displayRoom.otherAvatar = otherUser.avatarUrl || '';
     }
   }
 
@@ -272,9 +277,9 @@ export function sendEncryptedMessage(req: Request, res: Response): void {
     return;
   }
 
-  const { ciphertext, iv, integrityHash } = req.body;
+  const { ciphertext, iv, integrityHash, replyTo, attachmentMeta, isSystemEvent } = req.body;
   if (!ciphertext || !iv || !integrityHash) {
-    res.status(400).json({ message: 'E2EE ciphertext, IV, and SHA-256 integrity hash are required.' });
+    res.status(400).json({ message: 'E2EE payload required.' });
     return;
   }
 
@@ -282,7 +287,13 @@ export function sendEncryptedMessage(req: Request, res: Response): void {
     room.memberIds.push(uid);
   }
 
-  const msg: DbChatMessage = {
+  const msg: DbChatMessage & {
+    replyTo?: any;
+    attachmentMeta?: any;
+    isSystemEvent?: boolean;
+    edited?: boolean;
+    hiddenFor?: string[];
+  } = {
     id: crypto.randomUUID(),
     roomId: room.id,
     senderId: uid,
@@ -294,12 +305,44 @@ export function sendEncryptedMessage(req: Request, res: Response): void {
     deliveryStatus: 'delivered',
     readBy: [uid],
     deleted: false,
+    edited: false,
+    hiddenFor: [],
+    replyTo: replyTo || undefined,
+    attachmentMeta: attachmentMeta || undefined,
+    isSystemEvent: Boolean(isSystemEvent),
     createdAt: new Date().toISOString(),
   };
 
-  db.chatMessages.push(msg);
+  db.chatMessages.push(msg as DbChatMessage);
   writeDb(db);
   res.status(201).json({ message: msg });
+}
+
+export function editChatMessage(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const db = readDb();
+  const msg: any = db.chatMessages.find((m) => m.id === req.params.messageId);
+  if (!msg) {
+    res.status(404).json({ message: 'Message not found.' });
+    return;
+  }
+
+  if (msg.senderId !== req.user.uid) {
+    res.status(403).json({ message: 'You can only edit your own messages.' });
+    return;
+  }
+
+  const { ciphertext, iv, integrityHash } = req.body;
+  msg.ciphertext = String(ciphertext);
+  msg.iv = String(iv);
+  msg.integrityHash = String(integrityHash);
+  msg.edited = true;
+  writeDb(db);
+  res.json({ success: true });
 }
 
 export function deleteChatMessage(req: Request, res: Response): void {
@@ -308,20 +351,76 @@ export function deleteChatMessage(req: Request, res: Response): void {
     return;
   }
 
+  const mode = String(req.query.mode || 'everyone'); // 'everyone' | 'me'
   const db = readDb();
-  const msg = db.chatMessages.find((m) => m.id === req.params.messageId);
+  const msg: any = db.chatMessages.find((m) => m.id === req.params.messageId);
   if (!msg) {
     res.status(404).json({ message: 'Message not found.' });
     return;
   }
 
+  if (mode === 'me') {
+    if (!msg.hiddenFor) msg.hiddenFor = [];
+    if (!msg.hiddenFor.includes(req.user.uid)) {
+      msg.hiddenFor.push(req.user.uid);
+    }
+    writeDb(db);
+    res.json({ success: true });
+    return;
+  }
+
   const room = db.chatRooms.find((r) => r.id === msg.roomId);
   if (msg.senderId !== req.user.uid && room?.adminId !== req.user.uid) {
-    res.status(403).json({ message: 'You can only delete your own messages.' });
+    res.status(403).json({ message: 'Not authorized to delete for everyone.' });
     return;
   }
 
   msg.deleted = true;
+  writeDb(db);
+  res.json({ success: true });
+}
+
+export function clearRoomForMe(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const db = readDb();
+  const uid = req.user.uid;
+  db.chatMessages.forEach((m: any) => {
+    if (m.roomId === req.params.roomId) {
+      if (!m.hiddenFor) m.hiddenFor = [];
+      if (!m.hiddenFor.includes(uid)) {
+        m.hiddenFor.push(uid);
+      }
+    }
+  });
+  writeDb(db);
+  res.json({ success: true });
+}
+
+export function leaveGroupRoom(req: Request, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const db = readDb();
+  const room = db.chatRooms.find((r) => r.id === req.params.roomId);
+  if (!room) {
+    res.status(404).json({ message: 'Group not found.' });
+    return;
+  }
+
+  const uid = req.user.uid;
+  room.memberIds = room.memberIds.filter((id) => id !== uid);
+  room.mutedMemberIds = room.mutedMemberIds.filter((id) => id !== uid);
+
+  if (room.adminId === uid && room.memberIds.length > 0) {
+    room.adminId = room.memberIds[0];
+  }
+
   writeDb(db);
   res.json({ success: true });
 }
