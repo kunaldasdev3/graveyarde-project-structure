@@ -2,24 +2,48 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { readDb, writeDb, DbChatRoom, DbChatMessage } from '../config/localDb.js';
 
-function seedPublicLobby(): void {
+function ensureDefaultsForUser(uid: string): void {
   const db = readDb();
-  if (db.chatRooms.some((r) => r.id === 'public-global-lobby')) return;
+  let changed = false;
 
-  db.chatRooms.unshift({
-    id: 'public-global-lobby',
-    type: 'public_group',
-    name: 'GRAVEYARDE Innovators Lounge',
-    description: 'Open community chat for pitching ideas, science practicals, funding, and finding teammates.',
-    adminId: 'system-seed',
-    memberIds: [],
-    mutedMemberIds: [],
-    adminOnlySend: false,
-    inviteCode: 'BUILDERS2026',
-    e2eeRoomKey: crypto.randomBytes(32).toString('base64'),
-    createdAt: new Date().toISOString(),
-  });
-  writeDb(db);
+  if (!db.chatRooms.some((r) => r.id === 'public-global-lobby')) {
+    db.chatRooms.unshift({
+      id: 'public-global-lobby',
+      type: 'public_group',
+      name: 'GRAVEYARDE Innovators Lounge',
+      description: 'Open community chat for pitching ideas, science practicals, funding, and finding teammates.',
+      adminId: 'system-seed',
+      memberIds: [],
+      mutedMemberIds: [],
+      adminOnlySend: false,
+      inviteCode: 'BUILDERS2026',
+      e2eeRoomKey: crypto.randomBytes(32).toString('base64'),
+      createdAt: new Date().toISOString(),
+    });
+    changed = true;
+  }
+
+  // Ensure WhatsApp-style "You (Self Chat)" exists for this user
+  const selfRoomId = `self-${uid}`;
+  const me = db.users.find((u) => u.uid === uid);
+  if (me && !db.chatRooms.some((r) => r.id === selfRoomId)) {
+    db.chatRooms.unshift({
+      id: selfRoomId,
+      type: 'direct',
+      name: `${me.fullName} (You)`,
+      description: 'Message yourself • Save notes, docs & links',
+      adminId: uid,
+      memberIds: [uid],
+      mutedMemberIds: [],
+      adminOnlySend: false,
+      inviteCode: `SELF-${uid.slice(0, 6).toUpperCase()}`,
+      e2eeRoomKey: crypto.randomBytes(32).toString('base64'),
+      createdAt: new Date().toISOString(),
+    });
+    changed = true;
+  }
+
+  if (changed) writeDb(db);
 }
 
 export function listMyChatRooms(req: Request, res: Response): void {
@@ -28,27 +52,51 @@ export function listMyChatRooms(req: Request, res: Response): void {
     return;
   }
 
-  seedPublicLobby();
-  const db = readDb();
   const uid = req.user.uid;
+  ensureDefaultsForUser(uid);
 
+  const db = readDb();
   const rooms = db.chatRooms
     .filter((r) => r.type === 'public_group' || r.memberIds.includes(uid) || r.adminId === uid)
     .map((r) => {
+      // Count messages in this room not sent by me and not yet in readBy
+      const unreadCount = db.chatMessages.filter(
+        (m: any) =>
+          m.roomId === r.id &&
+          m.senderId !== uid &&
+          !m.deleted &&
+          !(m.hiddenFor || []).includes(uid) &&
+          !(m.readBy || []).includes(uid)
+      ).length;
+
+      if (r.id === `self-${uid}`) {
+        const me = db.users.find((u) => u.uid === uid);
+        return {
+          ...r,
+          unreadCount: 0,
+          isSelfChat: true,
+          name: `${me?.fullName || req.user!.fullName} (You)`,
+          description: 'Message yourself • Save notes, docs & links',
+          otherAvatar: me?.avatarUrl || '',
+        };
+      }
       if (r.type === 'direct') {
         const otherId = r.memberIds.find((id) => id !== uid);
         const otherUser = db.users.find((u) => u.uid === otherId);
         if (otherUser) {
           return {
             ...r,
+            unreadCount,
             name: otherUser.fullName,
             description: `@${otherUser.username}`,
             otherAvatar: otherUser.avatarUrl || '',
           };
         }
       }
-      return r;
+      return { ...r, unreadCount };
     });
+
+  rooms.sort((a: any, b: any) => (a.isSelfChat ? -1 : b.isSelfChat ? 1 : 0));
 
   const allOtherUsers = db.users
     .filter((u) => u.uid !== uid)
@@ -78,9 +126,18 @@ export function createChatRoom(req: Request, res: Response): void {
       res.status(400).json({ message: 'Target user is required.' });
       return;
     }
+
+    if (targetUserId === creatorId) {
+      ensureDefaultsForUser(creatorId);
+      const selfRoom = readDb().chatRooms.find((r) => r.id === `self-${creatorId}`);
+      res.json({ room: selfRoom });
+      return;
+    }
+
     const existing = db.chatRooms.find(
       (r) =>
         r.type === 'direct' &&
+        r.memberIds.length === 2 &&
         r.memberIds.includes(creatorId) &&
         r.memberIds.includes(targetUserId)
     );
@@ -205,10 +262,10 @@ export function getRoomMessages(req: Request, res: Response): void {
 
   let updated = false;
   db.chatMessages.forEach((m) => {
-    if (m.roomId === room.id && m.senderId !== uid) {
+    if (m.roomId === room.id && (m.senderId !== uid || room.id === `self-${uid}`)) {
       if (!m.readBy) m.readBy = [];
-      if (!m.readBy.includes(uid)) {
-        m.readBy.push(uid);
+      if (!m.readBy.includes(uid) || room.id === `self-${uid}`) {
+        if (!m.readBy.includes(uid)) m.readBy.push(uid);
         m.deliveryStatus = 'read';
         updated = true;
       }
@@ -216,7 +273,6 @@ export function getRoomMessages(req: Request, res: Response): void {
   });
   if (updated) writeDb(db);
 
-  // Filter out messages deleted for this specific user ("Delete for me")
   const messages = db.chatMessages.filter(
     (m: any) => m.roomId === room.id && !(m.hiddenFor || []).includes(uid)
   );
@@ -233,7 +289,13 @@ export function getRoomMessages(req: Request, res: Response): void {
     }));
 
   let displayRoom: any = { ...room };
-  if (room.type === 'direct') {
+  if (room.id === `self-${uid}`) {
+    const me = db.users.find((u) => u.uid === uid);
+    displayRoom.isSelfChat = true;
+    displayRoom.name = `${me?.fullName || req.user.fullName} (You)`;
+    displayRoom.description = 'Message yourself • Save notes, docs & links';
+    displayRoom.otherAvatar = me?.avatarUrl || '';
+  } else if (room.type === 'direct') {
     const otherId = room.memberIds.find((id) => id !== uid);
     const otherUser = db.users.find((u) => u.uid === otherId);
     if (otherUser) {
@@ -302,7 +364,7 @@ export function sendEncryptedMessage(req: Request, res: Response): void {
     ciphertext: String(ciphertext),
     iv: String(iv),
     integrityHash: String(integrityHash),
-    deliveryStatus: 'delivered',
+    deliveryStatus: room.id === `self-${uid}` ? 'read' : 'delivered',
     readBy: [uid],
     deleted: false,
     edited: false,
@@ -351,7 +413,7 @@ export function deleteChatMessage(req: Request, res: Response): void {
     return;
   }
 
-  const mode = String(req.query.mode || 'everyone'); // 'everyone' | 'me'
+  const mode = String(req.query.mode || 'everyone');
   const db = readDb();
   const msg: any = db.chatMessages.find((m) => m.id === req.params.messageId);
   if (!msg) {

@@ -16,7 +16,7 @@
 }
 
 .graveyarde-dot-blink {
-  animation: pulseBlink 2.6s infinite ease-in-out;
+  animation: pulseBlink 1.5s infinite ease-in-out;
 }
 
 /* COMPLETE HIGH-CONTRAST LIGHT THEME (INCLUDING HERO, TOP BAR & BOTTOM PILL DOCK) */
